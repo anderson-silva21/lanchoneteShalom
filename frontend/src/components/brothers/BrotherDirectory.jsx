@@ -1,5 +1,5 @@
 import { Filter, Search } from 'lucide-react'
-import { BrotherAvatar } from './BrotherForm'
+import { BrotherAvatar } from './BrotherAvatar'
 
 function DirectoryFilters({ groups, ministries, filters, setFilters }) {
   const update = (field) => (event) => {

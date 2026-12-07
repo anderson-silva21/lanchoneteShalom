@@ -56,14 +56,46 @@ async function readSource() {
     });
   }
 
+  const emuPerPoint = 12700;
+  const rowHeightEmu = (zeroBasedRow) => {
+    const points = sheet.getRow(zeroBasedRow + 1).height || sheet.properties?.defaultRowHeight || 15;
+    return Math.max(Number(points) || 15, 1) * emuPerPoint;
+  };
+  const resolveRow = (nativeRow, nativeRowOff = 0) => {
+    let row = Math.floor(Number(nativeRow));
+    let remaining = Math.max(0, Number(nativeRowOff) || 0);
+    if (!Number.isFinite(row) || row < 0) return -1;
+    for (let guard = 0; guard < 100 && remaining > 0; guard += 1) {
+      const height = rowHeightEmu(row);
+      if (remaining < height - 1) break;
+      remaining -= height;
+      row += 1;
+    }
+    return row;
+  };
   const images = sheet.getImages().map((image) => {
-    const rowNumber = image.range.tl.nativeRow + 1;
-    const columnNumber = image.range.tl.nativeCol + 1;
+    const tl = image.range?.tl || {};
+    const heightEmu = Number(image.range?.ext?.height) > 0 ? Number(image.range.ext.height) * 9525 : 0;
+    const rowIndex = Number.isFinite(Number(tl.nativeRow))
+      ? resolveRow(tl.nativeRow, (Number(tl.nativeRowOff) || 0) + Math.floor(heightEmu / 2))
+      : (Number.isFinite(Number(tl.row)) ? ((Number(tl.row) % 1) >= 0.85 ? Math.ceil(Number(tl.row)) : Math.floor(Number(tl.row))) : -1);
+    const rowNumber = rowIndex + 1;
+    const columnNumber = Math.floor(Number(tl.nativeCol ?? tl.col)) + 1;
     const media = workbook.getImage(image.imageId);
     const row = sheet.getRow(rowNumber);
     const fullName = String(row.getCell(3).value || '').trim();
+    const birthDate = excelDate(row.getCell(4).value);
     const prayerGroup = String(row.getCell(10).value || '').trim();
-    return { rowNumber, columnNumber, key: normalizedName(fullName), fullName, prayerGroup, media };
+    return {
+      rowNumber,
+      columnNumber,
+      key: `${normalizedName(fullName)}|${birthDate || ''}`,
+      nameKey: normalizedName(fullName),
+      fullName,
+      birthDate,
+      prayerGroup,
+      media
+    };
   });
 
   return { people, images };
@@ -78,17 +110,20 @@ async function main() {
   const matchedPhotos = new Map();
   let skippedImages = 0;
   for (const image of images) {
-    if (image.columnNumber !== 2 || !image.key || !image.media?.buffer) { skippedImages += 1; continue; }
-    const person = people.get(image.key);
+    if (image.columnNumber !== 2 || !image.nameKey || !image.media?.buffer) { skippedImages += 1; continue; }
+    const person = people.get(image.nameKey);
     if (!person) { skippedImages += 1; continue; }
-    const key = `${image.key}|${normalizedName(image.prayerGroup)}`;
+    const key = `${image.nameKey}|${image.birthDate || ''}|${normalizedName(image.prayerGroup)}`;
     if (!matchedPhotos.has(key)) matchedPhotos.set(key, { image, person });
   }
 
   const photos = new Map();
   for (const { image, person } of matchedPhotos.values()) {
-    const brother = existing.get(normalizedName(person.fullName))[0];
-    if (photos.has(brother.id)) continue;
+    const candidates = existing.get(normalizedName(person.fullName)) || [];
+    const brother = candidates.length === 1
+      ? candidates[0]
+      : candidates.find((item) => item.birth_date === (image.birthDate || person.birthDate));
+    if (!brother || photos.has(brother.id)) continue;
     photos.set(brother.id, { brother, image, person });
   }
 
@@ -125,7 +160,6 @@ async function main() {
   }
 
   const updateBirthday = db.prepare('UPDATE brothers SET birth_date=?,updated_at=datetime(\'now\',\'-3 hours\') WHERE id=?');
-  const clearPhoto = db.prepare("UPDATE brothers SET photo_url=NULL WHERE photo_url IS NULL OR photo_url NOT LIKE '%?source=manual'");
   const updatePhoto = db.prepare('UPDATE brothers SET photo_url=?,updated_at=datetime(\'now\',\'-3 hours\') WHERE id=?');
   const updatePastoralBadge = db.prepare("UPDATE brother_ministry_memberships SET function_title='Pastoreio' WHERE ministry_id=(SELECT id FROM ministries WHERE name='Pastoreio' COLLATE NOCASE) AND ended_on IS NULL AND function_title IS NULL");
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -149,12 +183,11 @@ async function main() {
   const assignCoordinator = db.prepare("INSERT INTO brother_pastoral_roles (brother_id,role,started_on) VALUES (?,'coordinator',?)");
   const setPreferredName = db.prepare('UPDATE brothers SET preferred_name=COALESCE(preferred_name,?) WHERE id=?');
   const applyData = db.transaction(() => {
-    clearPhoto.run();
     for (const person of people.values()) {
       const brother = existing.get(normalizedName(person.fullName))[0];
       updateBirthday.run(person.birthDate, brother.id);
     }
-    for (const brotherId of imageBuffers.keys()) updatePhoto.run(`/api/brothers/${brotherId}/photo`, brotherId);
+    for (const brotherId of imageBuffers.keys()) updatePhoto.run(`/api/brothers/${brotherId}/photo?source=quadrant`, brotherId);
     updatePastoralBadge.run();
     clearWorkbookPastors.run(today);
     for (const person of people.values()) {
@@ -176,14 +209,16 @@ async function main() {
   });
   applyData();
 
-  for (const entry of fs.readdirSync(photoDirectory, { withFileTypes: true })) {
-    if (entry.isFile() && /^\d+\.webp$/.test(entry.name)) fs.rmSync(path.join(photoDirectory, entry.name));
-  }
   for (const brotherId of imageBuffers.keys()) {
     const manualPhotoPath = path.join(photoDirectory, `${brotherId}-manual.webp`);
     if (fs.existsSync(manualPhotoPath)) fs.rmSync(manualPhotoPath);
   }
-  for (const [brotherId, buffer] of imageBuffers) fs.writeFileSync(path.join(photoDirectory, `${brotherId}.webp`), buffer);
+  for (const [brotherId, buffer] of imageBuffers) {
+    const destination = path.join(photoDirectory, `${brotherId}.webp`);
+    const temporary = `${destination}.${process.pid}.tmp`;
+    fs.writeFileSync(temporary, buffer, { mode: 0o600 });
+    fs.renameSync(temporary, destination);
+  }
   console.log('Sincronização da aba OBRA concluída.');
 }
 

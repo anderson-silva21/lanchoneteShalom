@@ -62,13 +62,13 @@ test('importação da aba OBRA vincula foto pela coluna B e registra pastor pelo
   sheet.getRow(4).values = [3, null, 'Pessoa Nova', new Date('1995-06-07T00:00:00.000Z')];
   const imageBuffer = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#dd7722' } }).png().toBuffer();
   const imageId = workbook.addImage({ buffer: imageBuffer, extension: 'png' });
-  sheet.addImage(imageId, 'B2:B3');
+  sheet.addImage(imageId, 'B2:B2');
   const bytes = await workbook.xlsx.writeBuffer();
   const form = new FormData();
   form.append('workbook', new Blob([bytes]), 'quadrante.xlsx');
   const response = await fetch(`${baseUrl}/brothers/import-workbook`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: form });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { message: 'Importação da aba OBRA concluída.', people: 3, created: 1, photos: 1, pastors: 1, serviceLinks: 2, groupLinks: 1 });
+  assert.deepEqual(await response.json(), { message: 'Importação da aba OBRA concluída.', people: 3, created: 1, photos: 1, pastors: 1, serviceLinks: 2, groupLinks: 1, createdMinistries: 0, createdGroups: 0 });
   assert.equal(db.prepare('SELECT photo_url FROM brothers WHERE id=?').get(firstId).photo_url, `/api/brothers/${firstId}/photo?source=quadrant`);
   assert.equal(db.prepare('SELECT photo_url FROM brothers WHERE id=?').get(secondId).photo_url, `/api/brothers/${secondId}/photo?source=manual`);
   assert.equal(db.prepare('SELECT photo_url FROM brothers WHERE id=?').get(unrelatedPhotoBrotherId).photo_url, `/api/brothers/${unrelatedPhotoBrotherId}/photo`);
@@ -116,6 +116,28 @@ test('importação distingue homônimos pelo nome completo e nascimento e preser
   const twoBuffer = await sharp(secondImage).rotate().resize(512, 512, { fit: 'cover' }).webp({ quality: 84 }).toBuffer();
   assert.deepEqual(fs.readFileSync(path.join(photoDir, `${oneId}.webp`)), oneBuffer);
   assert.deepEqual(fs.readFileSync(path.join(photoDir, `${twoId}.webp`)), twoBuffer);
+});
+
+test('âncora com rowOff em linha alta usa o centro vertical da foto', () => {
+  const { imageAnchorRow } = require('../src/services/brotherWorkbookImportService');
+  const tallSheet = {
+    properties: { defaultRowHeight: 15 },
+    getRow() { return { height: 60 }; }
+  };
+  const shiftedToNext = {
+    range: {
+      tl: { nativeCol: 1, nativeRow: 90, nativeRowOff: 742950, row: 90.999 },
+      ext: { width: 79, height: 76 }
+    }
+  };
+  const firstRow = {
+    range: {
+      tl: { nativeCol: 1, nativeRow: 1, nativeRowOff: 0, row: 0.968 },
+      ext: { width: 79, height: 76 }
+    }
+  };
+  assert.equal(imageAnchorRow(shiftedToNext, tallSheet), 92);
+  assert.equal(imageAnchorRow(firstRow, tallSheet), 2);
 });
 
 test('envio de foto individual valida e persiste imagem privada', async () => {

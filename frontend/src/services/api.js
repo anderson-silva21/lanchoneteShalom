@@ -18,6 +18,28 @@ export function getToken() {
   return authToken
 }
 
+async function readJson(response) {
+  const contentType = String(response.headers.get('content-type') || '')
+  const text = await response.text()
+  if (!text) return {}
+  if (contentType.includes('application/json') || /^[{[]/.test(text.trim())) {
+    try {
+      return JSON.parse(text)
+    } catch {
+      const error = new Error('Resposta inválida do servidor.')
+      error.status = response.status
+      throw error
+    }
+  }
+  const error = new Error(
+    contentType.includes('text/html') || text.trimStart().toLowerCase().startsWith('<!doctype')
+      ? 'A API retornou HTML em vez de JSON. Verifique se o backend está no ar.'
+      : 'Resposta inválida do servidor.'
+  )
+  error.status = response.status
+  throw error
+}
+
 async function request(path, options = {}) {
   const headers = {
     ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
@@ -32,7 +54,12 @@ async function request(path, options = {}) {
   })
 
   if (!response.ok) {
-    const errorPayload = await response.json().catch(() => ({}))
+    let errorPayload = {}
+    try {
+      errorPayload = await readJson(response)
+    } catch {
+      errorPayload = {}
+    }
     const error = new Error(errorPayload.message || 'Não foi possível completar a acao.')
     error.payload = errorPayload
     error.status = response.status
@@ -40,7 +67,7 @@ async function request(path, options = {}) {
   }
 
   if (response.status === 204) return null
-  return response.json()
+  return readJson(response)
 }
 
 async function download(path, filename) {
@@ -60,12 +87,26 @@ async function download(path, filename) {
 }
 
 export async function fetchProtectedImage(path) {
+  if (!path) throw new Error('Imagem indisponível.')
   const response = await fetch(new URL(path, API_URL), {
     headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
     cache: 'no-store'
   })
   if (!response.ok) throw new Error('Imagem indisponível.')
+  const contentType = String(response.headers.get('content-type') || '')
+  if (contentType.includes('text/html')) throw new Error('Imagem indisponível.')
   return URL.createObjectURL(await response.blob())
+}
+
+async function parseUploadResponse(response, fallbackMessage) {
+  let payload = {}
+  try {
+    payload = await readJson(response)
+  } catch (error) {
+    if (response.ok) throw error
+  }
+  if (!response.ok) throw new Error(payload.message || fallbackMessage)
+  return payload
 }
 
 async function uploadForm(path, formData) {
@@ -74,9 +115,7 @@ async function uploadForm(path, formData) {
     headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
     body: formData
   })
-  const payload = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(payload.message || 'Não foi possível enviar o arquivo.')
-  return payload
+  return parseUploadResponse(response, 'Não foi possível enviar o arquivo.')
 }
 
 async function uploadBrotherPhoto(id, file) {
@@ -85,9 +124,7 @@ async function uploadBrotherPhoto(id, file) {
   const response = await fetch(`${API_URL}/brothers/${id}/photo`, {
     method: 'PUT', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}, body: form
   })
-  const payload = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(payload.message || 'Não foi possível enviar a foto.')
-  return payload
+  return parseUploadResponse(response, 'Não foi possível enviar a foto.')
 }
 
 async function uploadBackup(file) {
@@ -100,10 +137,7 @@ async function uploadBackup(file) {
     },
     body: file
   })
-
-  const payload = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(payload.message || 'Não foi possível importar o backup.')
-  return payload
+  return parseUploadResponse(response, 'Não foi possível importar o backup.')
 }
 
 export const api = {

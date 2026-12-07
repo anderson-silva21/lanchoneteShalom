@@ -794,6 +794,23 @@ button:disabled {
     font-weight: 600;
   }
 
+  @media (max-width: 639px) {
+    .brother-open-label {
+      display: none;
+    }
+
+    .brother-directory-row {
+      min-height: 64px;
+      gap: 0.75rem;
+    }
+
+    .brother-avatar {
+      width: 44px;
+      height: 44px;
+      flex-basis: 44px;
+    }
+  }
+
   .dark .brothers-filter-disclosure > summary {
     border-color: rgba(250, 224, 136, 0.18);
     color: #f8f8f8;

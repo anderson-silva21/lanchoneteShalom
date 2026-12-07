@@ -1,5 +1,4 @@
 node_modules/
-database/uploads/
 dist/
 .env
 .DS_Store
@@ -7,6 +6,11 @@ dist/
 database/*.sqlite
 database/*.sqlite-*
 database/backups/
-frontend/public/organization-photos/
-Quadrante Difus*2026.xlsx
+
+# Privacidade: fotos de pessoas (nunca versionar)
+database/uploads/
 database/uploads/brothers/
+frontend/public/organization-photos/
+.scratch/photo-mismatch/
+
+Quadrante Difus*2026.xlsx

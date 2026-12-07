@@ -37,15 +37,15 @@ function PersonAvatar({ person, size = 'normal' }) {
     let active = true
     let objectUrl = ''
     setSource('')
-    if (person.photo_url && person.brother_id) {
-      fetchProtectedImage(`/brothers/${person.brother_id}/photo`).then((url) => {
+    if (person.photo_url) {
+      fetchProtectedImage(person.photo_url).then((url) => {
         objectUrl = url
         if (active) setSource(url)
         else URL.revokeObjectURL(url)
       }).catch(() => {})
     }
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [person.brother_id, person.photo_url])
+  }, [person.photo_url])
   return <span className={`inline-grid shrink-0 place-items-center overflow-hidden rounded-full ${sizeClass}`} style={{ backgroundColor: colorFor(name), color: '#fff' }} aria-hidden="true">
     {source
       ? <img src={source} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(event) => { URL.revokeObjectURL(event.currentTarget.src); setSource('') }} />
