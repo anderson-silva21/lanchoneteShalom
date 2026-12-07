@@ -14,7 +14,7 @@ export const roleOptions = [
   { value: 'finance', label: 'Financeiro' },
   { value: 'library', label: 'Livraria' },
   { value: 'library_cashier', label: 'Caixa da Livraria' },
-  { value: 'brothers', label: 'Gestao de Irmaos' },
+  { value: 'brothers', label: 'Gestão de Irmãos' },
   { value: 'admin', label: 'Admin' }
 ]
 
@@ -27,12 +27,12 @@ export const brotherPermissionOptions = [
   { value: 'brothers:followups:read', label: 'Consultar acompanhamentos' },
   { value: 'brothers:followups:create', label: 'Registrar acompanhamentos' },
   { value: 'brothers:followups:update', label: 'Editar acompanhamentos' },
-  { value: 'brothers:users:manage', label: 'Administrar usuarios do modulo' },
+  { value: 'brothers:users:manage', label: 'Administrar usuários do módulo' },
   { value: 'brothers:pastoral:coordinate', label: 'Coordenar estrutura pastoral' },
   { value: 'brothers:pastoral:manage', label: 'Administrar vinculos pastorais' },
-  { value: 'brothers:calendar:read', label: 'Consultar calendario comunitario' },
-  { value: 'brothers:calendar:manage', label: 'Administrar calendario e eventos' },
-  { value: 'brothers:self:access', label: 'Acesso de ovelha ao modulo' }
+  { value: 'brothers:calendar:read', label: 'Consultar calendário comunitario' },
+  { value: 'brothers:calendar:manage', label: 'Administrar calendário e eventos' },
+  { value: 'brothers:self:access', label: 'Acesso de ovelha ao módulo' }
 ]
 
 export function rolesFor(subject) {

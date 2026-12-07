@@ -61,7 +61,7 @@ const postEventInventorySchema = z.object({
   const productIds = payload.items.map((item) => item.product_id);
   return new Set(productIds).size === productIds.length;
 }, {
-  message: 'Produto repetido no inventario.',
+  message: 'Produto repetido no inventário.',
   path: ['items']
 });
 
@@ -114,7 +114,7 @@ function createPostEventInventory(payload, userId) {
   const transaction = db.transaction(() => {
     const event = db.prepare('SELECT id, name, event_date FROM events WHERE id = ?').get(payload.event_id);
     if (!event) {
-      throw createHttpError('Evento nao encontrado.', 400);
+      throw createHttpError('Evento não encontrado.', 400);
     }
 
     const productIds = payload.items.map((item) => item.product_id);
@@ -126,7 +126,7 @@ function createPostEventInventory(payload, userId) {
     `).all(productIds);
 
     if (products.length !== productIds.length) {
-      throw createHttpError('Um ou mais produtos nao estao cadastrados ou ativos.', 400);
+      throw createHttpError('Um ou mais produtos não estão cadastrados ou ativos.', 400);
     }
 
     const itemsByProductId = new Map(payload.items.map((item) => [item.product_id, item]));
@@ -147,7 +147,7 @@ function createPostEventInventory(payload, userId) {
       .filter(Boolean);
 
     if (conflicts.length > 0) {
-      throw createHttpError('O estoque mudou desde a geracao do relatorio. Atualize os produtos e confira novamente.', 409, conflicts);
+      throw createHttpError('O estoque mudou desde a geracao do relatório. Atualize os produtos e confira novamente.', 409, conflicts);
     }
 
     const inventoryId = db.prepare(`
@@ -191,7 +191,7 @@ function createPostEventInventory(payload, userId) {
           expectedQuantity: quantityBefore,
           referenceType: 'post_event_inventory',
           referenceId: inventoryId,
-          notes: `Inventario pos-evento: ${event.name}`,
+          notes: `Inventário pos-evento: ${event.name}`,
           userId
         });
       }
@@ -319,7 +319,7 @@ router.post('/movements', requireRole('admin', 'manager', 'finance'), (req, res)
       return result.movement_id;
     }
 
-    throw createHttpError('Tipo de movimentacao invalido.', 400);
+    throw createHttpError('Tipo de movimentacao inválido.', 400);
   });
 
   const id = transaction();
@@ -372,7 +372,7 @@ router.get('/post-event', requireRole('admin', 'manager', 'finance'), (req, res)
 
 router.get('/post-event/:id', requireRole('admin', 'manager', 'finance'), (req, res) => {
   const inventory = getPostEventInventory(req.params.id);
-  if (!inventory) return res.status(404).json({ message: 'Inventario nao encontrado.' });
+  if (!inventory) return res.status(404).json({ message: 'Inventário não encontrado.' });
   return res.json(inventory);
 });
 
@@ -385,7 +385,7 @@ router.post('/post-event', requireRole('admin', 'manager', 'finance'), (req, res
     action: 'inventory.post_event.create',
     entityType: 'post_event_inventory',
     entityId: id,
-    summary: `Inventario pos-evento registrado: ${inventory.event_name}`,
+    summary: `Inventário pos-evento registrado: ${inventory.event_name}`,
     metadata: { event_name: inventory.event_name, event_date: inventory.event_date, totals: inventory.totals }
   });
   return res.status(201).json(inventory);

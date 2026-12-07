@@ -314,7 +314,7 @@ function buildTelegramAlertMessages(analytics, options = {}) {
   )));
 
   messages.push(...buildSectionMessages('Pagamentos pendentes', pendingPayments, maxItems, (item) => (
-    `Venda <code>#${escapeHtml(item.id)}</code> - <b>${escapeHtml(item.customer_name || 'cliente nao informado')}</b>\n   Total: ${escapeHtml(formatMoney(item.total))}${item.event_name ? ` | Evento: ${escapeHtml(item.event_name)}` : ''}`
+    `Venda <code>#${escapeHtml(item.id)}</code> - <b>${escapeHtml(item.customer_name || 'cliente não informado')}</b>\n   Total: ${escapeHtml(formatMoney(item.total))}${item.event_name ? ` | Evento: ${escapeHtml(item.event_name)}` : ''}`
   )));
 
   return messages;
@@ -451,12 +451,12 @@ async function sendTelegramMessage(text, config = getTelegramConfig()) {
     try {
       const chats = await getVisibleTelegramChats(config);
       if (chats.length) {
-        error.message = `Telegram nao encontrou o TELEGRAM_CHAT_ID configurado (${maskChatId(config.chatId)}). Chats que o bot enxerga nos updates recentes: ${chats.map(formatChatSuggestion).join('; ')}. Use o id correto em TELEGRAM_CHAT_ID e reinicie com pm2 restart lanchonete-backend --update-env.`;
+        error.message = `Telegram não encontrou o TELEGRAM_CHAT_ID configurado (${maskChatId(config.chatId)}). Chats que o bot enxerga nos updates recentes: ${chats.map(formatChatSuggestion).join('; ')}. Use o id correto em TELEGRAM_CHAT_ID e reinicie com pm2 restart lanchonete-backend --update-env.`;
       } else {
-        error.message = `Telegram nao encontrou o TELEGRAM_CHAT_ID configurado (${maskChatId(config.chatId)}). O bot nao tem updates recentes: adicione o bot ao grupo, envie uma mensagem ou comando mencionando o bot no grupo e tente novamente.`;
+        error.message = `Telegram não encontrou o TELEGRAM_CHAT_ID configurado (${maskChatId(config.chatId)}). O bot não tem updates recentes: adicione o bot ao grupo, envie uma mensagem ou comando mencionando o bot no grupo e tente novamente.`;
       }
     } catch (diagnosticError) {
-      error.message = `Telegram nao encontrou o TELEGRAM_CHAT_ID configurado (${maskChatId(config.chatId)}). Tambem nao foi possivel consultar getUpdates: ${diagnosticError.message}`;
+      error.message = `Telegram não encontrou o TELEGRAM_CHAT_ID configurado (${maskChatId(config.chatId)}). Também não foi possível consultar getUpdates: ${diagnosticError.message}`;
     }
 
     throw error;
@@ -543,7 +543,7 @@ function startTelegramAlertScheduler({ restart = false } = {}) {
 
   const config = getTelegramConfig();
   if (!config.configured) {
-    console.log('Alertas Telegram desativados: TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID nao configurado.');
+    console.log('Alertas Telegram desativados: TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID não configurado.');
     return;
   }
 

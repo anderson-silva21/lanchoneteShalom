@@ -33,14 +33,14 @@ if (!password || password.length < 6) {
 }
 
 if (!roles.has(role)) {
-  fail('Perfil invalido.');
+  fail('Perfil inválido.');
 }
 
 initDatabase();
 
 const existing = db.prepare('SELECT id FROM users WHERE username = ? OR email = ?').get(username, email);
 if (existing) {
-  fail('Ja existe um usuario com esse username ou email.');
+  fail('Já existe um usuário com esse username ou email.');
 }
 
 const result = db.prepare(`
@@ -54,4 +54,4 @@ const result = db.prepare(`
   role
 );
 
-console.log(`Usuario criado: ${username} (#${result.lastInsertRowid})`);
+console.log(`Usuário criado: ${username} (#${result.lastInsertRowid})`);

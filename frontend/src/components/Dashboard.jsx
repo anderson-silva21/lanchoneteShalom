@@ -218,7 +218,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
   if (error) {
     return (
       <div className="border-l-2 border-shalom-wine py-1 pl-4 text-shalom-wine dark:text-rose-100" role="alert">
-        <p className="font-semibold">Nao foi possivel carregar a dashboard.</p>
+        <p className="font-semibold">Não foi possível carregar a dashboard.</p>
         <p className="mt-1 text-sm">{error}</p>
         <button type="button" className="mission-btn mission-btn-primary mt-4 px-4 py-2 text-sm font-semibold" onClick={() => setReloadKey((key) => key + 1)}>
           Tentar novamente
@@ -247,7 +247,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 id="dashboard-summary-title" className="font-display text-lg font-semibold">Hoje</h2>
-            <p className="mission-muted text-sm">Resumo da operacao</p>
+            <p className="mission-muted text-sm">Resumo da operação</p>
           </div>
           {canOpenTelegramGroup ? (
             <a
@@ -287,7 +287,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
               to="/dashboard/sugestoes-compra"
             />
             <DashboardActionRow
-              label="Validades em atencao"
+              label="Validades em atenção"
               detail={`${data.kpis.expired_count} vencidos`}
               value={decimal.format(data.kpis.validity_attention_count)}
               critical={Boolean(data.kpis.expired_count)}
@@ -304,7 +304,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
         </div>
 
         <div className="min-w-0 lg:border-l lg:border-line/80 lg:pl-10 dark:lg:border-shalom-gold/10">
-          <h2 className="font-display text-lg font-semibold">Estoque em atencao</h2>
+          <h2 className="font-display text-lg font-semibold">Estoque em atenção</h2>
           <div className="mt-2 divide-y divide-line/70 dark:divide-shalom-gold/10">
             {data.alerts.slice(0, 6).map((item) => (
               <div key={item.id} className="flex min-h-14 items-center justify-between gap-3 py-2.5">
@@ -326,7 +326,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
         <h2 id="dashboard-performance-title" className="font-display text-lg font-semibold">Desempenho</h2>
         <div className="mt-4 grid min-w-0 gap-7 xl:grid-cols-2 xl:gap-10">
           <div className="min-w-0">
-            <h3 className="font-semibold">Vendas por periodo</h3>
+            <h3 className="font-semibold">Vendas por período</h3>
             <p className="mission-muted text-sm">Faturamento e lucro</p>
             <div className="mt-3 h-60 sm:h-72">
               <ResponsiveContainer width="100%" height="100%">
@@ -361,7 +361,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
         </div>
       </section>
 
-      <section className="grid min-w-0 gap-7 border-t border-line/80 pt-6 dark:border-shalom-gold/10 xl:grid-cols-2 xl:gap-10" aria-label="Operacao de estoque">
+      <section className="grid min-w-0 gap-7 border-t border-line/80 pt-6 dark:border-shalom-gold/10 xl:grid-cols-2 xl:gap-10" aria-label="Operação de estoque">
         <div className="min-w-0">
           <h2 className="font-display text-lg font-semibold">Saidas de estoque</h2>
           <p className="mission-muted text-sm">8 produtos mais consumidos nos ultimos 14 dias, incluindo combos</p>
@@ -501,7 +501,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
               />
             </label>
             <label className="block text-sm font-medium">
-              Observacoes
+              Observações
               <FormControl unframed as="textarea" name="notes"
                 className="mission-input mt-2 min-h-20 w-full px-3 py-2.5"
                 value={eventDraft.notes}
@@ -614,7 +614,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
 
       {location.pathname === '/dashboard/sugestoes-compra' ? (
         <DashboardPage
-          description="Itens com reposicao recomendada com base no estoque minimo e no consumo recente."
+          description="Itens com reposicao recomendada com base no estoque mínimo e no consumo recente."
           footer={(
             <button
               type="button"
@@ -630,7 +630,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
             <div className="border-y border-line/70 py-3 text-sm dark:border-shalom-gold/10">
               <p className="font-semibold">Como calculamos</p>
               <p className="mission-muted mt-1">
-                O uso medio diario e o total vendido nos ultimos 14 dias dividido por 14. A sugestao completa o estoque ate o maior valor entre duas vezes o estoque minimo e sete dias de uso medio, descontando o estoque atual e arredondando para cima.
+                O uso medio diario e o total vendido nos ultimos 14 dias dividido por 14. A sugestao completa o estoque até o maior valor entre duas vezes o estoque mínimo e sete dias de uso medio, descontando o estoque atual e arredondando para cima.
               </p>
             </div>
             {suggestions.length ? (
@@ -650,7 +650,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
                         <dd className="mt-1 font-semibold">{formatQuantityWithUnit(item.stock_quantity, item.unit)}</dd>
                       </div>
                       <div className="border-l-2 border-shalom-blue/15 pl-2 dark:border-shalom-gold/20">
-                        <dt className="mission-muted">Minimo</dt>
+                        <dt className="mission-muted">Mínimo</dt>
                         <dd className="mt-1 font-semibold">{formatQuantityWithUnit(item.min_stock, item.unit)}</dd>
                       </div>
                       <div className="border-l-2 border-shalom-blue/15 pl-2 dark:border-shalom-gold/20">
@@ -675,7 +675,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
 
       {location.pathname === '/dashboard/estoque-baixo' ? (
         <DashboardPage
-          description="Produtos ativos com quantidade atual abaixo ou igual ao estoque minimo."
+          description="Produtos ativos com quantidade atual abaixo ou igual ao estoque mínimo."
           footer={(
             <button
               type="button"
@@ -704,7 +704,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
                       <dd className="mt-1 font-semibold">{formatQuantityWithUnit(item.stock_quantity, item.unit)}</dd>
                     </div>
                     <div className="border-l-2 border-shalom-blue/15 pl-2 dark:border-shalom-gold/20">
-                      <dt className="mission-muted">Minimo</dt>
+                      <dt className="mission-muted">Mínimo</dt>
                       <dd className="mt-1 font-semibold">{formatQuantityWithUnit(item.min_stock, item.unit)}</dd>
                     </div>
                     <div className="border-l-2 border-shalom-blue/15 pl-2 dark:border-shalom-gold/20">
@@ -716,14 +716,14 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
               ))}
             </div>
           ) : (
-            <p className="mission-muted py-4 text-sm">Nenhum produto abaixo do estoque minimo.</p>
+            <p className="mission-muted py-4 text-sm">Nenhum produto abaixo do estoque mínimo.</p>
           )}
         </DashboardPage>
       ) : null}
 
       {location.pathname === '/dashboard/validades' ? (
         <DashboardPage
-          description="Produtos com estoque vencido, proximo do vencimento ou sem validade cadastrada."
+          description="Produtos com estoque vencido, próximo do vencimento ou sem validade cadastrada."
         >
           {expirationAlerts.length ? (
             <div className="divide-y divide-line/70 dark:divide-shalom-gold/10">
@@ -763,7 +763,7 @@ export function Dashboard({ refreshKey, onNavigateToProducts, user }) {
               ))}
             </div>
           ) : (
-            <p className="mission-muted py-4 text-sm">Nenhum produto vencido ou proximo do vencimento.</p>
+            <p className="mission-muted py-4 text-sm">Nenhum produto vencido ou próximo do vencimento.</p>
           )}
 
           {missingExpirationProducts.length ? (

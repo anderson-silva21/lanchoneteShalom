@@ -136,8 +136,8 @@ function registerFailedLogin({ req, user = null, username, reason }) {
     entityType: user?.id ? 'user' : 'auth',
     entityId: user?.id || normalizedUsername || null,
     summary: user?.id
-      ? `Falha de login para usuario ${user.username}`
-      : `Falha de login para usuario inexistente: ${normalizedUsername || '-'}`,
+      ? `Falha de login para usuário ${user.username}`
+      : `Falha de login para usuário inexistente: ${normalizedUsername || '-'}`,
     metadata: {
       username: normalizedUsername,
       reason,

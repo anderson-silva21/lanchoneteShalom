@@ -22,12 +22,12 @@ function recordHistory(brotherId, actorId, type, summary, details = null) {
 
 function assignRole(brotherId, role, startedOn, actor) {
   const brother = db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(brotherId);
-  if (!brother) throw failure(404, 'Irmao ativo nao encontrado.');
+  if (!brother) throw failure(404, 'Irmão ativo não encontrado.');
   const current = db.prepare('SELECT * FROM brother_pastoral_roles WHERE brother_id = ? AND ended_on IS NULL').get(brotherId);
   if(current?.role===role) return current.id;
   const transaction = db.transaction(() => {
     if (current) {
-      if (startedOn <= current.started_on) throw failure(400, 'A nova atribuicao deve comecar depois do inicio do papel atual.');
+      if (startedOn <= current.started_on) throw failure(400, 'A nova atribuição deve comecar depois do início do papel atual.');
       const endedOn = addDays(startedOn, -1);
       db.prepare('UPDATE brother_pastoral_roles SET ended_on = ? WHERE id = ?').run(endedOn, current.id);
       if (current.role === 'coordinator') db.prepare('UPDATE pastoral_coordinator_assignments SET ended_on=? WHERE coordinator_brother_id=? AND ended_on IS NULL').run(endedOn,brotherId);
@@ -41,11 +41,11 @@ function assignRole(brotherId, role, startedOn, actor) {
     if (role === 'coordinator') {
       const activeCoordinator=db.prepare("SELECT brother_id,started_on FROM brother_pastoral_roles WHERE role='coordinator' AND ended_on IS NULL").get();
       if(activeCoordinator && activeCoordinator.brother_id!==brotherId){
-        if(startedOn<=activeCoordinator.started_on) throw failure(400,'A nova coordenacao deve iniciar apos a atual.');
+        if(startedOn<=activeCoordinator.started_on) throw failure(400,'A nova coordenação deve iniciar após a atual.');
         const endedOn=addDays(startedOn,-1);
         db.prepare("UPDATE brother_pastoral_roles SET ended_on=? WHERE brother_id=? AND role='coordinator' AND ended_on IS NULL").run(endedOn,activeCoordinator.brother_id);
         db.prepare('UPDATE pastoral_coordinator_assignments SET ended_on=? WHERE coordinator_brother_id=? AND ended_on IS NULL').run(endedOn,activeCoordinator.brother_id);
-        recordHistory(activeCoordinator.brother_id,actor.id,'pastoral.coordinator.transferred','Coordenacao pastoral transferida.',{to_coordinator_id:brotherId,ended_on:endedOn});
+        recordHistory(activeCoordinator.brother_id,actor.id,'pastoral.coordinator.transferred','Coordenação pastoral transferida.',{to_coordinator_id:brotherId,ended_on:endedOn});
       }
     }
     const inserted = db.prepare('INSERT INTO brother_pastoral_roles (brother_id,role,started_on,assigned_by) VALUES (?,?,?,?)')
@@ -65,15 +65,15 @@ function assignRole(brotherId, role, startedOn, actor) {
 }
 
 function assignSheep(sheepId, pastorId, startedOn, actor) {
-  if (!db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(sheepId)) throw failure(404, 'Ovelha ativa nao encontrada.');
-  if (!db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(pastorId)) throw failure(404, 'Pastor ativo nao encontrado.');
+  if (!db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(sheepId)) throw failure(404, 'Ovelha ativa não encontrada.');
+  if (!db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(pastorId)) throw failure(404, 'Pastor ativo não encontrado.');
   const sheepRole = db.prepare("SELECT id FROM brother_pastoral_roles WHERE brother_id = ? AND role = 'sheep' AND ended_on IS NULL").get(sheepId);
   const pastorRole = db.prepare("SELECT id FROM brother_pastoral_roles WHERE brother_id = ? AND role = 'pastor' AND ended_on IS NULL").get(pastorId);
-  if (!sheepRole || !pastorRole) throw failure(400, 'Atribua os papeis pastorais de pastor e ovelha antes do vinculo.');
+  if (!sheepRole || !pastorRole) throw failure(400, 'Atribua os papeis pastorais de pastor e ovelha antes do vínculo.');
   const existing = db.prepare('SELECT * FROM pastoral_assignments WHERE sheep_brother_id = ? AND ended_on IS NULL').get(sheepId);
   return db.transaction(() => {
     if (existing) {
-      if(startedOn<=existing.started_on) throw failure(400,'A transferencia deve iniciar depois do vinculo atual.');
+      if(startedOn<=existing.started_on) throw failure(400,'A transferência deve iniciar depois do vínculo atual.');
       const endedOn = addDays(startedOn, -1);
       db.prepare('UPDATE pastoral_assignments SET ended_on = ? WHERE id = ?').run(endedOn, existing.id);
       recordHistory(sheepId, actor.id, 'pastoral.assignment.transferred', 'Responsabilidade pastoral transferida.', { from_pastor_id: existing.pastor_brother_id, to_pastor_id: pastorId, ended_on: endedOn });
@@ -85,35 +85,35 @@ function assignSheep(sheepId, pastorId, startedOn, actor) {
 }
 
 function linkPastorToCoordinator(pastorId,coordinatorId,startedOn,actor){
-  if(!db.prepare("SELECT 1 FROM brother_pastoral_roles WHERE brother_id=? AND role='pastor' AND ended_on IS NULL").get(pastorId)) throw failure(400,'O irmao selecionado nao possui papel ativo de pastor.');
-  if(!db.prepare("SELECT 1 FROM brother_pastoral_roles WHERE brother_id=? AND role='coordinator' AND ended_on IS NULL").get(coordinatorId)) throw failure(400,'O irmao selecionado nao possui papel ativo de coordenador.');
+  if(!db.prepare("SELECT 1 FROM brother_pastoral_roles WHERE brother_id=? AND role='pastor' AND ended_on IS NULL").get(pastorId)) throw failure(400,'O irmão selecionado não possui papel ativo de pastor.');
+  if(!db.prepare("SELECT 1 FROM brother_pastoral_roles WHERE brother_id=? AND role='coordinator' AND ended_on IS NULL").get(coordinatorId)) throw failure(400,'O irmão selecionado não possui papel ativo de coordenador.');
   const existing=db.prepare('SELECT * FROM pastoral_coordinator_assignments WHERE pastor_brother_id=? AND ended_on IS NULL').get(pastorId);
   return db.transaction(()=>{
     if(existing){
-      if(startedOn<=existing.started_on) throw failure(400,'A transferencia deve iniciar depois do vinculo atual.');
+      if(startedOn<=existing.started_on) throw failure(400,'A transferência deve iniciar depois do vínculo atual.');
       db.prepare('UPDATE pastoral_coordinator_assignments SET ended_on=? WHERE id=?').run(addDays(startedOn,-1),existing.id);
     }
     const result=db.prepare('INSERT INTO pastoral_coordinator_assignments (coordinator_brother_id,pastor_brother_id,started_on,assigned_by) VALUES (?,?,?,?)').run(coordinatorId,pastorId,startedOn,actor.id);
-    recordHistory(pastorId,actor.id,'pastoral.coordinator.assignment','Pastor vinculado a coordenacao.',{coordinator_brother_id:coordinatorId,started_on:startedOn});
+    recordHistory(pastorId,actor.id,'pastoral.coordinator.assignment','Pastor vinculado a coordenação.',{coordinator_brother_id:coordinatorId,started_on:startedOn});
     return Number(result.lastInsertRowid);
   })();
 }
 
 function endCoordinatorLink(id,endedOn,actor){
   const link=db.prepare('SELECT * FROM pastoral_coordinator_assignments WHERE id=? AND ended_on IS NULL').get(id);
-  if(!link) throw failure(404,'Vinculo ativo nao encontrado.');
-  if(endedOn<link.started_on) throw failure(400,'A data de encerramento deve ser posterior ao inicio.');
+  if(!link) throw failure(404,'Vínculo ativo não encontrado.');
+  if(endedOn<link.started_on) throw failure(400,'A data de encerramento deve ser posterior ao início.');
   db.transaction(()=>{
     db.prepare('UPDATE pastoral_coordinator_assignments SET ended_on=? WHERE id=?').run(endedOn,id);
-    recordHistory(link.pastor_brother_id,actor.id,'pastoral.coordinator.assignment.end','Vinculo com a coordenacao encerrado.',{coordinator_brother_id:link.coordinator_brother_id,ended_on:endedOn});
+    recordHistory(link.pastor_brother_id,actor.id,'pastoral.coordinator.assignment.end','Vínculo com a coordenação encerrado.',{coordinator_brother_id:link.coordinator_brother_id,ended_on:endedOn});
   })();
   return {id,ended_on:endedOn};
 }
 
 function endAssignment(id, endedOn, actor) {
   const row = db.prepare('SELECT * FROM pastoral_assignments WHERE id = ? AND ended_on IS NULL').get(id);
-  if (!row) throw failure(404, 'Vinculo pastoral ativo nao encontrado.');
-  if (endedOn < row.started_on) throw failure(400, 'A data de encerramento deve ser posterior ao inicio.');
+  if (!row) throw failure(404, 'Vínculo pastoral ativo não encontrado.');
+  if (endedOn < row.started_on) throw failure(400, 'A data de encerramento deve ser posterior ao início.');
   db.transaction(() => {
     db.prepare('UPDATE pastoral_assignments SET ended_on = ? WHERE id = ?').run(endedOn, id);
     recordHistory(row.sheep_brother_id, actor.id, 'pastoral.assignment.ended', 'Responsabilidade pastoral encerrada.', { pastor_brother_id: row.pastor_brother_id, ended_on: endedOn });
@@ -146,7 +146,7 @@ function pastoralTree(user) {
 
 function getOwnProfile(user) {
   const id = getLinkedBrother(user.id);
-  if (!id) throw failure(404, 'Este usuario nao esta vinculado a um cadastro de irmao.');
+  if (!id) throw failure(404, 'Este usuário não está vinculado a um cadastro de irmão.');
   const brother = db.prepare('SELECT id,full_name,preferred_name,birth_date,phone,email,community_joined_on,community_status,status,photo_url FROM brothers WHERE id=?').get(id);
   const assignment = db.prepare(`SELECT p.id AS pastor_id,p.full_name AS pastor_name,p.preferred_name AS pastor_preferred_name,a.started_on FROM pastoral_assignments a JOIN brothers p ON p.id=a.pastor_brother_id WHERE a.sheep_brother_id=? AND a.ended_on IS NULL`).get(id) || null;
   return { ...brother, pastor: assignment };
@@ -160,9 +160,9 @@ function listAssignedSheep(user) {
 }
 
 function getSheepProfile(user,brotherId) {
-  if(!mayManageFollowup(user,brotherId)) throw failure(403,'O irmao nao esta vinculado a sua responsabilidade pastoral.');
+  if(!mayManageFollowup(user,brotherId)) throw failure(403,'O irmão não está vinculado a sua responsabilidade pastoral.');
   const brother=db.prepare("SELECT id,full_name,preferred_name,community_status,community_joined_on,status FROM brothers WHERE id=? AND status='active'").get(brotherId);
-  if(!brother) throw failure(404,'Ovelha ativa nao encontrada.');
+  if(!brother) throw failure(404,'Ovelha ativa não encontrada.');
   const groups=db.prepare(`SELECT g.id,g.name,m.started_on FROM brother_group_memberships m JOIN prayer_groups g ON g.id=m.group_id WHERE m.brother_id=? AND m.ended_on IS NULL AND g.active=1 ORDER BY g.name COLLATE NOCASE`).all(brotherId);
   return {...brother,groups};
 }
@@ -176,7 +176,7 @@ function mayManageFollowup(user, brotherId) {
 }
 
 function saveAppointment(payload,user) {
-  if (!mayManageFollowup(user,payload.brother_id)) throw failure(403,'O irmao nao esta vinculado a sua responsabilidade pastoral.');
+  if (!mayManageFollowup(user,payload.brother_id)) throw failure(403,'O irmão não está vinculado a sua responsabilidade pastoral.');
   const row=db.prepare("INSERT INTO brother_followups (brother_id,occurred_on,responsible_user_id,category,notes,next_on,status,start_time,end_time,location,created_by) VALUES (?,?,?,?,?,NULL,'scheduled',?,?,?,?)")
     .run(payload.brother_id,payload.occurred_on,user.id,payload.category,payload.notes,payload.start_time||null,payload.end_time||null,payload.location||null,user.id);
   return {id:Number(row.lastInsertRowid),brother_id:payload.brother_id,occurred_on:payload.occurred_on,start_time:payload.start_time||null,end_time:payload.end_time||null,status:'scheduled'};
@@ -194,9 +194,9 @@ function listAppointments(user) {
 
 function updateAppointment(id,payload,user) {
   const current=db.prepare('SELECT * FROM brother_followups WHERE id=?').get(id);
-  if (!current) throw failure(404,'Acompanhamento nao encontrado.');
-  if (!mayManageFollowup(user,current.brother_id)) throw failure(403,'O irmao nao esta vinculado a sua responsabilidade pastoral.');
-  if (payload.start_time && payload.end_time && payload.end_time<=payload.start_time) throw failure(400,'O termino deve ser posterior ao inicio.');
+  if (!current) throw failure(404,'Acompanhamento não encontrado.');
+  if (!mayManageFollowup(user,current.brother_id)) throw failure(403,'O irmão não está vinculado a sua responsabilidade pastoral.');
+  if (payload.start_time && payload.end_time && payload.end_time<=payload.start_time) throw failure(400,'O termino deve ser posterior ao início.');
   db.transaction(()=>{
     db.prepare(`INSERT INTO brother_followup_history (followup_id,actor_user_id,change_type,previous_occurred_on,occurred_on,previous_start_time,start_time,previous_end_time,end_time,previous_status,status)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(id,user.id,payload.status==='cancelled'?'cancelled':payload.occurred_on!==current.occurred_on?'rescheduled':'updated',current.occurred_on,payload.occurred_on,current.start_time,payload.start_time??null,current.end_time,payload.end_time??null,current.status,payload.status);
@@ -223,10 +223,14 @@ function eventOccurrence(row, date, override = {}) {
   return { id: row.id, series_date: date, occurrence_date: override.moved_to_date || date, title: override.title ?? row.title, description: override.description ?? row.description,
     event_type: row.event_type, start_time: override.start_time ?? row.start_time, end_time: override.end_time ?? row.end_time,
     location: override.location ?? row.location, status: override.status ?? row.status, visibility: row.visibility,
-    responsible_user_id: row.responsible_user_id,service_id:row.ministry_id,service_name:row.service_name,group_id:row.group_id,group_name:row.group_name,recurrence: row.recurrence_interval > 0 };
+    responsible_user_id: row.responsible_user_id,service_id:row.ministry_id,service_name:row.service_name,group_id:row.group_id,group_name:row.group_name,
+    recurrence: row.recurrence_interval > 0, recurrence_interval: row.recurrence_interval, recurrence_until: row.recurrence_until,
+    recurrence_start_time: row.start_time, recurrence_start_date: row.event_date,
+    source_id: row.id, has_override: Object.keys(override).length > 0, created_at: row.created_at,
+    updated_at: override.updated_at || row.updated_at || row.created_at };
 }
 
-function listCalendar(user, from, to) {
+function listCalendar(user, from, to, { includeCancelled = false } = {}) {
   const events = db.prepare(`SELECT e.*,m.name AS service_name,g.name AS group_name FROM community_events e LEFT JOIN ministries m ON m.id=e.ministry_id LEFT JOIN prayer_groups g ON g.id=e.group_id
     WHERE e.event_date <= ? AND (e.recurrence_until IS NULL OR e.recurrence_until >= ? OR e.recurrence_interval = 0 OR EXISTS (SELECT 1 FROM community_event_occurrences o WHERE o.event_id=e.id AND o.moved_to_date BETWEEN ? AND ?))`).all(to,from,from,to);
   const output = [];
@@ -245,15 +249,16 @@ function listCalendar(user, from, to) {
       if(override?.moved_to_date && !dateInRange(override.moved_to_date,from,to)) continue;
       const item = eventOccurrence(event, date, override || {});
       if(override) includedOverrides.add(date);
-      if (item.status !== 'cancelled' && eventVisibility(event, user)) output.push(item);
+      if ((includeCancelled || item.status !== 'cancelled') && eventVisibility(event, user)) output.push(item);
     }
     for(const override of occurrenceRows) if(!includedOverrides.has(override.event_date)&&override.moved_to_date&&dateInRange(override.moved_to_date,from,to)){
       const item=eventOccurrence(event,override.event_date,override);
-      if(item.status!=='cancelled'&&eventVisibility(event,user))output.push(item);
+      if((includeCancelled||item.status!=='cancelled')&&eventVisibility(event,user))output.push(item);
     }
   }
-  const schedules = db.prepare(`SELECT s.*,g.name AS group_name FROM prayer_group_schedules s JOIN prayer_groups g ON g.id=s.group_id WHERE s.active=1 AND g.active=1 AND s.starts_on<=? AND (s.ends_on IS NULL OR s.ends_on>=? OR EXISTS (SELECT 1 FROM prayer_group_occurrences o WHERE o.schedule_id=s.id AND o.moved_to_date BETWEEN ? AND ?))`).all(to,from,from,to);
+  const schedules = db.prepare(`SELECT s.*,g.name AS group_name,g.active AS group_active FROM prayer_group_schedules s JOIN prayer_groups g ON g.id=s.group_id WHERE (${includeCancelled ? '1=1' : 's.active=1 AND g.active=1'}) AND s.starts_on<=? AND (s.ends_on IS NULL OR s.ends_on>=? OR EXISTS (SELECT 1 FROM prayer_group_occurrences o WHERE o.schedule_id=s.id AND o.moved_to_date BETWEEN ? AND ?))`).all(to,from,from,to);
   for (const schedule of schedules) {
+    const seriesCancelled = !schedule.active || !schedule.group_active;
     const occurrenceRows=db.prepare('SELECT * FROM prayer_group_occurrences WHERE schedule_id=? AND (event_date BETWEEN ? AND ? OR moved_to_date BETWEEN ? AND ?)').all(schedule.id,from,to,from,to);
     const overrides = new Map(occurrenceRows.map((entry) => [entry.event_date, entry]));
     const includedOverrides=new Set();
@@ -263,23 +268,28 @@ function listCalendar(user, from, to) {
       const elapsedWeeks = Math.floor((Date.parse(`${cursor}T12:00:00Z`) - Date.parse(`${schedule.starts_on}T12:00:00Z`)) / (7 * 86400000));
       if (elapsedWeeks % schedule.interval_weeks) continue;
       const override = overrides.get(cursor);
-      if (override?.status === 'cancelled' || (override?.moved_to_date && !dateInRange(override.moved_to_date,from,to))) continue;
+      if ((!includeCancelled && (seriesCancelled || override?.status === 'cancelled')) || (override?.moved_to_date && !dateInRange(override.moved_to_date,from,to))) continue;
       if(override)includedOverrides.add(cursor);
       output.push({ id: `group-${schedule.id}-${cursor}`, source_id: schedule.id, series_date: cursor, occurrence_date: override?.moved_to_date || cursor, title: schedule.group_name,group_id:schedule.group_id,group_name:schedule.group_name,
         event_type: 'prayer_group', start_time: override?.start_time || schedule.start_time, end_time: override?.end_time || schedule.end_time,
-        location: override?.location ?? schedule.location, status: override?.status || 'scheduled', visibility: 'community' });
+        location: override?.location ?? schedule.location, status: seriesCancelled ? 'cancelled' : (override?.status || 'scheduled'), visibility: 'community',
+        recurrence: true, recurrence_interval: schedule.interval_weeks, recurrence_until: schedule.ends_on,
+        recurrence_start_time: schedule.start_time, recurrence_start_date: schedule.starts_on,
+        has_override: Boolean(override), created_at: schedule.created_at, updated_at: override?.updated_at || schedule.updated_at || schedule.created_at });
     }
-    for(const override of occurrenceRows) if(!includedOverrides.has(override.event_date)&&override.moved_to_date&&dateInRange(override.moved_to_date,from,to)&&override.status!=='cancelled'){
-      output.push({id:`group-${schedule.id}-${override.event_date}`,source_id:schedule.id,series_date:override.event_date,occurrence_date:override.moved_to_date,title:schedule.group_name,group_id:schedule.group_id,group_name:schedule.group_name,event_type:'prayer_group',start_time:override.start_time||schedule.start_time,end_time:override.end_time||schedule.end_time,location:override.location??schedule.location,status:override.status||'scheduled',visibility:'community'});
+    for(const override of occurrenceRows) if(!includedOverrides.has(override.event_date)&&override.moved_to_date&&dateInRange(override.moved_to_date,from,to)&&(includeCancelled||override.status!=='cancelled')){
+      output.push({id:`group-${schedule.id}-${override.event_date}`,source_id:schedule.id,series_date:override.event_date,occurrence_date:override.moved_to_date,title:schedule.group_name,group_id:schedule.group_id,group_name:schedule.group_name,event_type:'prayer_group',start_time:override.start_time||schedule.start_time,end_time:override.end_time||schedule.end_time,location:override.location??schedule.location,status:seriesCancelled?'cancelled':(override.status||'scheduled'),visibility:'community',recurrence:true,recurrence_interval:schedule.interval_weeks,recurrence_until:schedule.ends_on,recurrence_start_time:schedule.start_time,recurrence_start_date:schedule.starts_on,has_override:true,created_at:schedule.created_at,updated_at:override.updated_at||schedule.updated_at||schedule.created_at});
     }
   }
   const ownId = getLinkedBrother(user.id);
   if (isCoordinator(user) || user?.brother_permissions?.includes('brothers:followups:read') || ownId) {
+    const statusFilter = includeCancelled ? "f.status IN ('scheduled','cancelled')" : "f.status='scheduled'";
     const rows = isCoordinator(user)
-      ? db.prepare(`SELECT f.id,f.brother_id,f.responsible_user_id,f.occurred_on,f.start_time,f.end_time,f.location,f.status,b.full_name FROM brother_followups f JOIN brothers b ON b.id=f.brother_id WHERE f.occurred_on BETWEEN ? AND ? AND f.status='scheduled'`).all(from, to)
-      : db.prepare(`SELECT f.id,f.brother_id,f.responsible_user_id,f.occurred_on,f.start_time,f.end_time,f.location,f.status,b.full_name FROM brother_followups f JOIN brothers b ON b.id=f.brother_id LEFT JOIN pastoral_assignments a ON a.sheep_brother_id=f.brother_id AND a.ended_on IS NULL WHERE f.occurred_on BETWEEN ? AND ? AND f.status='scheduled' AND (f.brother_id=? OR f.responsible_user_id=? OR a.pastor_brother_id=?)`).all(from, to, ownId, user.id, ownId);
+      ? db.prepare(`SELECT f.id,f.brother_id,f.responsible_user_id,f.occurred_on,f.start_time,f.end_time,f.location,f.status,f.updated_at,f.created_at,b.full_name FROM brother_followups f JOIN brothers b ON b.id=f.brother_id WHERE f.occurred_on BETWEEN ? AND ? AND ${statusFilter}`).all(from, to)
+      : db.prepare(`SELECT f.id,f.brother_id,f.responsible_user_id,f.occurred_on,f.start_time,f.end_time,f.location,f.status,f.updated_at,f.created_at,b.full_name FROM brother_followups f JOIN brothers b ON b.id=f.brother_id LEFT JOIN pastoral_assignments a ON a.sheep_brother_id=f.brother_id AND a.ended_on IS NULL WHERE f.occurred_on BETWEEN ? AND ? AND ${statusFilter} AND (f.brother_id=? OR f.responsible_user_id=? OR a.pastor_brother_id=?)`).all(from, to, ownId, user.id, ownId);
     for (const row of rows) output.push({ id: `followup-${row.id}`, occurrence_date: row.occurred_on, title: row.brother_id === ownId && !isCoordinator(user) ? 'Acompanhamento pastoral' : `Acompanhamento: ${row.full_name}`,
-      event_type: 'pastoral_appointment', start_time: row.start_time, end_time: row.end_time, location: row.location, status: row.status, visibility: 'private' });
+      event_type: 'pastoral_appointment', start_time: row.start_time, end_time: row.end_time, location: row.location, status: row.status, visibility: 'private',
+      source_id: row.id, created_at: row.created_at, updated_at: row.updated_at || row.created_at });
   }
   return output.sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date) || String(a.start_time || '').localeCompare(String(b.start_time || '')));
 }
@@ -322,24 +332,24 @@ function getPastoralHome(user) {
 }
 
 function saveEvent(id, payload, actor) {
-  if (payload.event_type === 'pastoral_meeting' && payload.visibility === 'community') throw failure(400, 'Reunioes pastorais nao podem ser publicadas no calendario comunitario.');
-  if (payload.end_time && payload.start_time && payload.end_time <= payload.start_time) throw failure(400, 'O termino deve ser posterior ao inicio.');
-  if(payload.ministry_id&&!db.prepare('SELECT id FROM ministries WHERE id=? AND active=1').get(payload.ministry_id)) throw failure(404,'Servico ativo nao encontrado.');
-  if(payload.group_id&&!db.prepare('SELECT id FROM prayer_groups WHERE id=? AND active=1').get(payload.group_id)) throw failure(404,'Grupo ativo nao encontrado.');
+  if (payload.event_type === 'pastoral_meeting' && payload.visibility === 'community') throw failure(400, 'Reunioes pastorais não podem ser publicadas no calendário comunitario.');
+  if (payload.end_time && payload.start_time && payload.end_time <= payload.start_time) throw failure(400, 'O termino deve ser posterior ao início.');
+  if(payload.ministry_id&&!db.prepare('SELECT id FROM ministries WHERE id=? AND active=1').get(payload.ministry_id)) throw failure(404,'Serviço ativo não encontrado.');
+  if(payload.group_id&&!db.prepare('SELECT id FROM prayer_groups WHERE id=? AND active=1').get(payload.group_id)) throw failure(404,'Grupo ativo não encontrado.');
   const fields = ['title','description','event_type','event_date','start_time','end_time','location','responsible_user_id','visibility','status','recurrence_interval','recurrence_until','ministry_id','group_id'];
   const params = fields.map((field) => payload[field] ?? null);
   const participantIds=payload.participant_ids || [];
   if(new Set(participantIds).size!==participantIds.length) throw failure(400,'Participantes duplicados.');
   if(participantIds.length){
     const validIds=new Set(db.prepare(`SELECT id FROM brothers WHERE status='active' AND id IN (${participantIds.map(()=>'?').join(',')})`).all(...participantIds).map((row)=>Number(row.id)));
-    if(validIds.size!==participantIds.length) throw failure(400,'Todos os participantes devem ser irmaos ativos.');
+    if(validIds.size!==participantIds.length) throw failure(400,'Todos os participantes devem ser irmãos ativos.');
   }
-  if (!isCoordinator(actor) && payload.responsible_user_id && Number(payload.responsible_user_id) !== Number(actor.id)) throw failure(403, 'Somente a coordenacao pode atribuir eventos a outra pessoa.');
+  if (!isCoordinator(actor) && payload.responsible_user_id && Number(payload.responsible_user_id) !== Number(actor.id)) throw failure(403, 'Somente a coordenação pode atribuir eventos a outra pessoa.');
   if (!payload.responsible_user_id) params[7] = actor.id;
   if (!payload.recurrence_interval) params[10] = 0;
   if (id) {
     const current = db.prepare('SELECT * FROM community_events WHERE id=?').get(id);
-    if (!current) throw failure(404, 'Evento nao encontrado.');
+    if (!current) throw failure(404, 'Evento não encontrado.');
     if (Number(current.responsible_user_id) !== Number(actor.id) && !isCoordinator(actor)) throw failure(403, 'Voce so pode editar seus proprios eventos.');
     db.prepare(`UPDATE community_events SET ${fields.map((field) => `${field}=?`).join(',')},updated_by=?,updated_at=datetime('now','-3 hours') WHERE id=?`).run(...params, actor.id, id);
   } else {
@@ -358,25 +368,25 @@ function saveEvent(id, payload, actor) {
 
 function setEventOccurrence(eventId, date, payload, actor) {
   const event = db.prepare('SELECT id,responsible_user_id,event_date,recurrence_interval,recurrence_until FROM community_events WHERE id=?').get(eventId);
-  if (!event) throw failure(404, 'Evento nao encontrado.');
+  if (!event) throw failure(404, 'Evento não encontrado.');
   if(Number(event.responsible_user_id)!==Number(actor.id) && !isCoordinator(actor)) throw failure(403,'Voce so pode alterar seus proprios eventos.');
-  if(!isOccurrenceDate(event.event_date,event.recurrence_interval,event.recurrence_until,date)) throw failure(400,'A data nao corresponde a uma ocorrencia desta serie.');
-  if(payload.start_time && payload.end_time && payload.end_time<=payload.start_time) throw failure(400,'O termino deve ser posterior ao inicio.');
-  db.prepare(`INSERT INTO community_event_occurrences (event_id,event_date,status,title,description,start_time,end_time,location,moved_to_date) VALUES (?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(event_id,event_date) DO UPDATE SET status=excluded.status,title=excluded.title,description=excluded.description,start_time=excluded.start_time,end_time=excluded.end_time,location=excluded.location,moved_to_date=excluded.moved_to_date`)
+  if(!isOccurrenceDate(event.event_date,event.recurrence_interval,event.recurrence_until,date)) throw failure(400,'A data não corresponde a uma ocorrencia desta serie.');
+  if(payload.start_time && payload.end_time && payload.end_time<=payload.start_time) throw failure(400,'O termino deve ser posterior ao início.');
+  db.prepare(`INSERT INTO community_event_occurrences (event_id,event_date,status,title,description,start_time,end_time,location,moved_to_date,updated_at) VALUES (?,?,?,?,?,?,?,?,?,datetime('now','-3 hours'))
+    ON CONFLICT(event_id,event_date) DO UPDATE SET status=excluded.status,title=excluded.title,description=excluded.description,start_time=excluded.start_time,end_time=excluded.end_time,location=excluded.location,moved_to_date=excluded.moved_to_date,updated_at=excluded.updated_at`)
     .run(eventId, date, payload.status || 'scheduled', payload.title ?? null, payload.description ?? null, payload.start_time ?? null, payload.end_time ?? null, payload.location ?? null,payload.moved_to_date??null);
   return { event_id: eventId, event_date: date, ...payload };
 }
 
 function saveGroupSchedule(id, groupId, payload, actor) {
-  if (!db.prepare('SELECT id FROM prayer_groups WHERE id=? AND active=1').get(groupId)) throw failure(404, 'Grupo ativo nao encontrado.');
-  if (payload.end_time <= payload.start_time) throw failure(400, 'O termino deve ser posterior ao inicio.');
+  if (!db.prepare('SELECT id FROM prayer_groups WHERE id=? AND active=1').get(groupId)) throw failure(404, 'Grupo ativo não encontrado.');
+  if (payload.end_time <= payload.start_time) throw failure(400, 'O termino deve ser posterior ao início.');
   if (id) {
-    const result = db.prepare('UPDATE prayer_group_schedules SET day_of_week=?,start_time=?,end_time=?,location=?,starts_on=?,ends_on=?,interval_weeks=?,active=? WHERE id=? AND group_id=?')
+    const result = db.prepare("UPDATE prayer_group_schedules SET day_of_week=?,start_time=?,end_time=?,location=?,starts_on=?,ends_on=?,interval_weeks=?,active=?,updated_at=datetime('now','-3 hours') WHERE id=? AND group_id=?")
       .run(payload.day_of_week,payload.start_time,payload.end_time,payload.location ?? null,payload.starts_on,payload.ends_on ?? null,payload.interval_weeks ?? 1,payload.active === false ? 0 : 1,id,groupId);
-    if (!result.changes) throw failure(404, 'Recorrencia nao encontrada.');
+    if (!result.changes) throw failure(404, 'Recorrencia não encontrada.');
   } else {
-    const result = db.prepare('INSERT INTO prayer_group_schedules (group_id,day_of_week,start_time,end_time,location,starts_on,ends_on,interval_weeks,created_by) VALUES (?,?,?,?,?,?,?,?,?)')
+    const result = db.prepare("INSERT INTO prayer_group_schedules (group_id,day_of_week,start_time,end_time,location,starts_on,ends_on,interval_weeks,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,datetime('now','-3 hours'),datetime('now','-3 hours'))")
       .run(groupId,payload.day_of_week,payload.start_time,payload.end_time,payload.location ?? null,payload.starts_on,payload.ends_on ?? null,payload.interval_weeks ?? 1,actor.id);
     id = Number(result.lastInsertRowid);
   }
@@ -385,14 +395,14 @@ function saveGroupSchedule(id, groupId, payload, actor) {
 
 function setGroupOccurrence(scheduleId, date, payload) {
   const schedule = db.prepare('SELECT id,day_of_week,starts_on,ends_on,interval_weeks FROM prayer_group_schedules WHERE id=?').get(scheduleId);
-  if (!schedule) throw failure(404, 'Recorrencia nao encontrada.');
+  if (!schedule) throw failure(404, 'Recorrencia não encontrada.');
   const timestamp=Date.parse(`${date}T12:00:00Z`);
   const startTimestamp=Date.parse(`${schedule.starts_on}T12:00:00Z`);
   const elapsedWeeks=Math.floor((timestamp-startTimestamp)/(7*86400000));
-  if(date<schedule.starts_on||(schedule.ends_on&&date>schedule.ends_on)||new Date(timestamp).getUTCDay()!==schedule.day_of_week||elapsedWeeks%schedule.interval_weeks!==0) throw failure(400,'A data nao corresponde a uma ocorrencia desta recorrencia.');
-  if(payload.start_time && payload.end_time && payload.end_time<=payload.start_time) throw failure(400,'O termino deve ser posterior ao inicio.');
-  db.prepare(`INSERT INTO prayer_group_occurrences (schedule_id,event_date,status,start_time,end_time,location,moved_to_date) VALUES (?,?,?,?,?,?,?)
-    ON CONFLICT(schedule_id,event_date) DO UPDATE SET status=excluded.status,start_time=excluded.start_time,end_time=excluded.end_time,location=excluded.location,moved_to_date=excluded.moved_to_date`)
+  if(date<schedule.starts_on||(schedule.ends_on&&date>schedule.ends_on)||new Date(timestamp).getUTCDay()!==schedule.day_of_week||elapsedWeeks%schedule.interval_weeks!==0) throw failure(400,'A data não corresponde a uma ocorrencia desta recorrencia.');
+  if(payload.start_time && payload.end_time && payload.end_time<=payload.start_time) throw failure(400,'O termino deve ser posterior ao início.');
+  db.prepare(`INSERT INTO prayer_group_occurrences (schedule_id,event_date,status,start_time,end_time,location,moved_to_date,updated_at) VALUES (?,?,?,?,?,?,?,datetime('now','-3 hours'))
+    ON CONFLICT(schedule_id,event_date) DO UPDATE SET status=excluded.status,start_time=excluded.start_time,end_time=excluded.end_time,location=excluded.location,moved_to_date=excluded.moved_to_date,updated_at=excluded.updated_at`)
     .run(scheduleId,date,payload.status || 'scheduled',payload.start_time ?? null,payload.end_time ?? null,payload.location ?? null,payload.moved_to_date??null);
   return { schedule_id:scheduleId,event_date:date,...payload };
 }

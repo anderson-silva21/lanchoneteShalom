@@ -16,7 +16,7 @@ function createHttpError(message, status) {
 function normalizePaymentMethod(value = 'pix') {
   const method = String(value || 'pix').trim();
   if (!paymentMethods.has(method)) {
-    throw createHttpError('Metodo de pagamento invalido.', 400);
+    throw createHttpError('Método de pagamento inválido.', 400);
   }
   return method;
 }
@@ -43,7 +43,7 @@ const createSaleTransaction = db.transaction((payload, user) => {
   const explicitEventId = payload.event_id || payload.eventId;
   const eventId = explicitEventId || findEventForToday()?.id || null;
   if (eventId && !db.prepare('SELECT id FROM events WHERE id = ?').get(eventId)) {
-    throw createHttpError('Evento nao encontrado.', 404);
+    throw createHttpError('Evento não encontrado.', 404);
   }
 
   const paymentConfirmedAt = paymentStatus === 'paid' ? brazilTimestamp() : null;
@@ -88,13 +88,13 @@ const createSaleTransaction = db.transaction((payload, user) => {
   items.forEach((item) => {
     const quantity = Number(item.quantity || 1);
     if (quantity <= 0) {
-      throw createHttpError('Quantidade invalida.', 400);
+      throw createHttpError('Quantidade inválida.', 400);
     }
 
     if (item.product_id || item.productId) {
       const product = getProduct.get(item.product_id || item.productId);
       if (!product) {
-        throw createHttpError('Produto nao encontrado.', 404);
+        throw createHttpError('Produto não encontrado.', 404);
       }
 
       reduceProduct(product, quantity, `Venda de ${product.name}`);
@@ -109,7 +109,7 @@ const createSaleTransaction = db.transaction((payload, user) => {
     if (item.combo_id || item.comboId) {
       const combo = getCombo.get(item.combo_id || item.comboId);
       if (!combo) {
-        throw createHttpError('Combo nao encontrado.', 404);
+        throw createHttpError('Combo não encontrado.', 404);
       }
 
       const comboItems = getComboItems.all(combo.id);
@@ -199,7 +199,7 @@ function restoreSaleMovement(movement, saleId, userId) {
     quantityBefore,
     synced.stock_quantity,
     saleId,
-    `Estorno por exclusao da venda #${saleId}`,
+    `Estorno por exclusão da venda #${saleId}`,
     movement.expiration_date || null,
     userId || null
   ).lastInsertRowid;
@@ -216,7 +216,7 @@ function restoreSaleMovement(movement, saleId, userId) {
 
 const deleteSaleTransaction = db.transaction((id, userId) => {
   const sale = getSaleById(id);
-  if (!sale) throw createHttpError('Venda nao encontrada.', 404);
+  if (!sale) throw createHttpError('Venda não encontrada.', 404);
 
   const movements = db.prepare(`
     SELECT *
@@ -245,7 +245,7 @@ const deleteSaleTransaction = db.transaction((id, userId) => {
 function deleteSale(id, userId) {
   const saleId = Number(id);
   if (!Number.isInteger(saleId) || saleId <= 0) {
-    throw createHttpError('Venda invalida.', 400);
+    throw createHttpError('Venda inválida.', 400);
   }
 
   return deleteSaleTransaction(saleId, userId);
@@ -284,7 +284,7 @@ function normalizeClosingDate(value) {
   const date = String(value || '').trim();
   if (!date) return brazilDate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw createHttpError('Data de fechamento invalida.', 400);
+    throw createHttpError('Data de fechamento inválida.', 400);
   }
   return date;
 }
@@ -293,10 +293,10 @@ function normalizeOptionalEventId(value) {
   if (value === undefined || value === null || value === '') return null;
   const id = Number(value);
   if (!Number.isInteger(id) || id <= 0) {
-    throw createHttpError('Evento invalido.', 400);
+    throw createHttpError('Evento inválido.', 400);
   }
   if (!db.prepare('SELECT id FROM events WHERE id = ?').get(id)) {
-    throw createHttpError('Evento nao encontrado.', 404);
+    throw createHttpError('Evento não encontrado.', 404);
   }
   return id;
 }
@@ -551,13 +551,13 @@ function saveCashClosing(filters = {}, userId = null) {
 function confirmSalePayment(id, paymentMethod, userId) {
   const method = normalizePaymentMethod(paymentMethod);
   if (method === pendingPaymentMethod) {
-    throw createHttpError('Escolha um metodo de pagamento confirmado.', 400);
+    throw createHttpError('Escolha um método de pagamento confirmado.', 400);
   }
 
   const sale = db.prepare('SELECT id, payment_method, payment_status FROM sales WHERE id = ?').get(id);
-  if (!sale) throw createHttpError('Venda nao encontrada.', 404);
+  if (!sale) throw createHttpError('Venda não encontrada.', 404);
   if (sale.payment_status !== 'pending' && sale.payment_method !== pendingPaymentMethod) {
-    throw createHttpError('Pagamento ja confirmado.', 400);
+    throw createHttpError('Pagamento já confirmado.', 400);
   }
 
   db.prepare(`
@@ -578,16 +578,16 @@ const updateSaleItemCostTransaction = db.transaction(({ saleId, itemId, unitCost
   const nextUnitCost = money(unitCost);
 
   if (!Number.isInteger(normalizedSaleId) || normalizedSaleId <= 0 || !Number.isInteger(normalizedItemId) || normalizedItemId <= 0) {
-    throw createHttpError('Venda ou item invalido.', 400);
+    throw createHttpError('Venda ou item inválido.', 400);
   }
   if (!Number.isFinite(nextUnitCost) || nextUnitCost < 0) {
-    throw createHttpError('Custo da venda invalido.', 400);
+    throw createHttpError('Custo da venda inválido.', 400);
   }
   const normalizedReason = String(reason || '').trim();
-  if (normalizedReason.length < 3) throw createHttpError('Informe o motivo da alteracao do custo historico.', 400);
+  if (normalizedReason.length < 3) throw createHttpError('Informe o motivo da alteração do custo histórico.', 400);
 
   const item = db.prepare('SELECT * FROM sale_items WHERE id = ? AND sale_id = ?').get(normalizedItemId, normalizedSaleId);
-  if (!item) throw createHttpError('Item da venda nao encontrado.', 404);
+  if (!item) throw createHttpError('Item da venda não encontrado.', 404);
 
   const previousUnitCost = money(item.unit_cost);
   const lineProfit = money(Number(item.line_total || 0) - (nextUnitCost * Number(item.quantity || 0)));

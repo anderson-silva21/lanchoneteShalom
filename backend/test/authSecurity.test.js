@@ -88,12 +88,12 @@ test('troca de senha identifica o campo rejeitado pelo servidor', async () => {
     method: 'POST', headers, body: JSON.stringify({ current_password: 'incorreta', new_password: 'nova123' })
   });
   assert.equal(wrongCurrent.status, 400);
-  assert.deepEqual((await wrongCurrent.json()).fieldErrors, { current_password: 'Confira a senha temporaria informada.' });
+  assert.deepEqual((await wrongCurrent.json()).fieldErrors, { current_password: 'Confira a senha temporária informada.' });
   const samePassword = await fetch(`${baseUrl}/change-password`, {
     method: 'POST', headers, body: JSON.stringify({ current_password: 'admin123', new_password: 'admin123' })
   });
   assert.equal(samePassword.status, 400);
-  assert.deepEqual((await samePassword.json()).fieldErrors, { new_password: 'Escolha uma senha diferente da senha temporaria.' });
+  assert.deepEqual((await samePassword.json()).fieldErrors, { new_password: 'Escolha uma senha diferente da senha temporária.' });
 });
 
 test.after(() => {
@@ -102,7 +102,7 @@ test.after(() => {
   fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-test('falhas de login sao auditadas e bloqueiam usuario temporariamente', async () => {
+test('falhas de login são auditadas e bloqueiam usuário temporariamente', async () => {
   assert.equal((await postLogin('admin', 'senha-errada')).response.status, 401);
   assert.equal((await postLogin('admin', 'senha-errada')).response.status, 401);
 
@@ -165,7 +165,7 @@ test('bloqueio expirado reinicia contador antes de nova tentativa', async () => 
   assert.equal(user.login_locked_until, null);
 });
 
-test('rate limit de login bloqueia excesso de tentativas por usuario', async () => {
+test('rate limit de login bloqueia excesso de tentativas por usuário', async () => {
   process.env.LOGIN_RATE_LIMIT_MAX_PER_USER = '2';
   process.env.LOGIN_LOCK_FAILED_ATTEMPTS = '99';
   resetLoginSecurityMemory();

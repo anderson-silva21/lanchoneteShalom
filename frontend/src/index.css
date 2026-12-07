@@ -838,7 +838,7 @@ button:disabled {
   .brothers-workspace form.rounded-xl,
   .brothers-workspace section.rounded-2xl,
   .brothers-workspace details.rounded-2xl,
-  .brothers-workspace article.rounded-xl {
+  .brothers-workspace article.rounded-xl:not(.org-chart-card) {
     border: 0;
     border-radius: 0;
     background: transparent;

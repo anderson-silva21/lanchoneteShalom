@@ -37,7 +37,7 @@ function normalizeSku(value, fallbackName = 'PRODUTO') {
 function normalizePhone(value) {
   const digits = String(value || '').replace(/\D/g, '');
   if (digits.length < 10 || digits.length > 15) {
-    throw createHttpError('Informe um WhatsApp valido com DDI e DDD.', 400);
+    throw createHttpError('Informe um WhatsApp válido com DDI e DDD.', 400);
   }
   return digits;
 }
@@ -57,7 +57,7 @@ function generatePublicReference() {
     const existing = db.prepare('SELECT id FROM library_assisted_requests WHERE public_reference = ?').get(reference);
     if (!existing) return reference;
   }
-  throw createHttpError('Nao foi possivel gerar uma referencia publica.', 500);
+  throw createHttpError('Não foi possível gerar uma referencia pública.', 500);
 }
 
 function formatCurrency(value) {
@@ -69,10 +69,10 @@ const installmentPaymentMethods = new Set(['cartao_credito', 'credito', 'cartao'
 function normalizePaymentInstallments(paymentMethod, value = 1) {
   const installments = Math.trunc(Number(value || 1));
   if (!Number.isInteger(installments) || installments < 1 || installments > 24) {
-    throw createHttpError('Quantidade de parcelas invalida.', 400);
+    throw createHttpError('Quantidade de parcelas inválida.', 400);
   }
   if (installments > 1 && !installmentPaymentMethods.has(String(paymentMethod || '').trim())) {
-    throw createHttpError('Esta forma de pagamento nao permite parcelamento.', 400);
+    throw createHttpError('Está forma de pagamento não permite parcelamento.', 400);
   }
   return installments;
 }
@@ -162,10 +162,10 @@ function listInstallmentPlans({ status = '', q = '' } = {}) {
 
 const payInstallmentTransaction = db.transaction(({ installmentId, paymentMethod, paidAt, notes, userId }) => {
   const installment = db.prepare(`SELECT i.*, p.status AS plan_status FROM library_installments i JOIN library_installment_plans p ON p.id = i.plan_id WHERE i.id = ?`).get(installmentId);
-  if (!installment) throw createHttpError('Parcela nao encontrada.', 404);
-  if (installment.plan_status === 'cancelled' || installment.status === 'cancelled') throw createHttpError('Parcela cancelada nao pode ser paga.', 400);
-  if (installment.status === 'paid') throw createHttpError('Parcela ja foi paga.', 400);
-  if (!['pix', 'dinheiro'].includes(paymentMethod)) throw createHttpError('Forma de pagamento invalida.', 400);
+  if (!installment) throw createHttpError('Parcela não encontrada.', 404);
+  if (installment.plan_status === 'cancelled' || installment.status === 'cancelled') throw createHttpError('Parcela cancelada não pode ser paga.', 400);
+  if (installment.status === 'paid') throw createHttpError('Parcela já foi paga.', 400);
+  if (!['pix', 'dinheiro'].includes(paymentMethod)) throw createHttpError('Forma de pagamento inválida.', 400);
   db.prepare(`UPDATE library_installments SET status = 'paid', paid_at = ?, paid_method = ?, notes = ?, paid_by = ? WHERE id = ?`)
     .run(paidAt, paymentMethod, normalizeText(notes), userId || null, installment.id);
   const remaining = db.prepare("SELECT COUNT(*) AS total FROM library_installments WHERE plan_id = ? AND status = 'pending'").get(installment.plan_id).total;
@@ -180,8 +180,8 @@ function payInstallment(payload) {
 
 const cancelInstallmentPlanTransaction = db.transaction((id) => {
   const plan = getInstallmentPlan(id);
-  if (!plan) throw createHttpError('Plano de parcelas nao encontrado.', 404);
-  if (plan.status === 'paid') throw createHttpError('Plano pago nao pode ser cancelado.', 400);
+  if (!plan) throw createHttpError('Plano de parcelas não encontrado.', 404);
+  if (plan.status === 'paid') throw createHttpError('Plano pago não pode ser cancelado.', 400);
   db.prepare("UPDATE library_installments SET status = 'cancelled' WHERE plan_id = ? AND status = 'pending'").run(plan.id);
   db.prepare("UPDATE library_installment_plans SET status = 'cancelled', cancelled_at = datetime('now', '-3 hours') WHERE id = ?").run(plan.id);
   return getInstallmentPlan(plan.id);
@@ -214,7 +214,7 @@ function normalizeImageList(images = []) {
 function getCategory(categoryId) {
   if (!categoryId) return null;
   const category = db.prepare('SELECT * FROM library_categories WHERE id = ? AND active = 1').get(categoryId);
-  if (!category) throw createHttpError('Categoria da Livraria nao encontrada.', 404);
+  if (!category) throw createHttpError('Categoria da Livraria não encontrada.', 404);
   return category;
 }
 
@@ -241,7 +241,7 @@ function listCategories({ includeInactive = false } = {}) {
 
 function createCategory(payload) {
   const name = String(payload.name || '').trim();
-  if (name.length < 2) throw createHttpError('Informe uma categoria valida.', 400);
+  if (name.length < 2) throw createHttpError('Informe uma categoria válida.', 400);
 
   const result = db.prepare(`
     INSERT INTO library_categories (name, description, active)
@@ -403,18 +403,18 @@ const saveProductTransaction = db.transaction((payload, id = null) => {
   };
 
   if (product.name.length < 2) throw createHttpError('Informe o nome do produto.', 400);
-  if (!product.sku || product.sku.length < 2) throw createHttpError('Informe um SKU valido.', 400);
+  if (!product.sku || product.sku.length < 2) throw createHttpError('Informe um SKU válido.', 400);
   if (!Number.isFinite(product.price) || !Number.isFinite(product.cost_price)) {
-    throw createHttpError('Preco ou custo invalido.', 400);
+    throw createHttpError('Preco ou custo inválido.', 400);
   }
 
   let productId = id ? Number(id) : null;
   if (productId) {
     const current = db.prepare('SELECT * FROM library_products WHERE id = ?').get(productId);
-    if (!current) throw createHttpError('Produto da Livraria nao encontrado.', 404);
+    if (!current) throw createHttpError('Produto da Livraria não encontrado.', 404);
     const before = quantity(current.stock_quantity);
     const after = product.stock_quantity === undefined ? before : product.stock_quantity;
-    if (!Number.isFinite(after) || after < 0) throw createHttpError('Informe uma quantidade de estoque valida.', 400);
+    if (!Number.isFinite(after) || after < 0) throw createHttpError('Informe uma quantidade de estoque válida.', 400);
     db.prepare(`
       UPDATE library_products
       SET name = @name,
@@ -484,7 +484,7 @@ function getProduct(id) {
     LEFT JOIN library_categories c ON c.id = p.category_id
     WHERE p.id = ?
   `).get(id));
-  if (!product) throw createHttpError('Produto da Livraria nao encontrado.', 404);
+  if (!product) throw createHttpError('Produto da Livraria não encontrado.', 404);
   return product;
 }
 
@@ -519,16 +519,16 @@ function insertMovement({
 
 function adjustStock({ productId, type = 'adjustment', quantityChange, reason, userId = null }) {
   const delta = quantity(quantityChange);
-  if (!Number.isFinite(delta) || delta === 0) throw createHttpError('Informe uma quantidade de ajuste valida.', 400);
+  if (!Number.isFinite(delta) || delta === 0) throw createHttpError('Informe uma quantidade de ajuste válida.', 400);
   if (!String(reason || '').trim()) throw createHttpError('Informe o motivo do ajuste.', 400);
 
   const transaction = db.transaction(() => {
     const product = db.prepare('SELECT * FROM library_products WHERE id = ? AND active = 1').get(productId);
-    if (!product) throw createHttpError('Produto da Livraria nao encontrado.', 404);
+    if (!product) throw createHttpError('Produto da Livraria não encontrado.', 404);
 
     const before = quantity(product.stock_quantity);
     const after = quantity(before + delta);
-    if (after < 0) throw createHttpError(`${product.name} nao possui estoque suficiente.`, 400);
+    if (after < 0) throw createHttpError(`${product.name} não possui estoque suficiente.`, 400);
 
     db.prepare('UPDATE library_products SET stock_quantity = ? WHERE id = ?').run(after, product.id);
     const movementId = insertMovement({
@@ -664,8 +664,8 @@ function getSeller(id) {
 function saveSeller(payload, id = null) {
   let sellerId = id ? Number(id) : null;
   const current = sellerId ? getSeller(sellerId) : null;
-  if (sellerId && !current) throw createHttpError('Vendedor da Livraria nao encontrado.', 404);
-  if (current?.archived) throw createHttpError('Vendedor arquivado nao pode ser editado.', 400);
+  if (sellerId && !current) throw createHttpError('Vendedor da Livraria não encontrado.', 404);
+  if (current?.archived) throw createHttpError('Vendedor arquivado não pode ser editado.', 400);
 
   const seller = {
     display_name: String(payload.display_name ?? payload.displayName ?? current?.display_name ?? '').trim(),
@@ -678,7 +678,7 @@ function saveSeller(payload, id = null) {
 
   if (seller.user_id) {
     const user = db.prepare('SELECT id FROM users WHERE id = ?').get(seller.user_id);
-    if (!user) throw createHttpError('Usuario associado nao encontrado.', 404);
+    if (!user) throw createHttpError('Usuário associado não encontrado.', 404);
   }
 
   if (sellerId) {
@@ -702,9 +702,9 @@ function saveSeller(payload, id = null) {
 
 function getSellerRemovalImpact(id) {
   const sellerId = Number(id);
-  if (!Number.isInteger(sellerId) || sellerId <= 0) throw createHttpError('Vendedor da Livraria invalido.', 400);
+  if (!Number.isInteger(sellerId) || sellerId <= 0) throw createHttpError('Vendedor da Livraria inválido.', 400);
   const seller = getSeller(sellerId);
-  if (!seller) throw createHttpError('Vendedor da Livraria nao encontrado.', 404);
+  if (!seller) throw createHttpError('Vendedor da Livraria não encontrado.', 404);
 
   const requests = db.prepare('SELECT COUNT(*) AS total FROM library_assisted_requests WHERE assigned_seller_id = ?').get(sellerId).total;
   const activeRequests = db.prepare(`
@@ -882,7 +882,7 @@ function buildRequestWhatsAppUrl(request) {
   const message = [
     'Ola! Montei um carrinho na Livraria Shalom e gostaria de continuar o atendimento.',
     '',
-    `Codigo: ${request.reference || request.public_reference}`,
+    `Código: ${request.reference || request.public_reference}`,
     request.customer_name ? `Cliente: ${request.customer_name}` : '',
     request.customer_contact ? `Contato: ${request.customer_contact}` : '',
     '',
@@ -918,7 +918,7 @@ const createAssistedRequestTransaction = db.transaction((payload = {}) => {
     quantity: quantity(item.quantity || 1)
   }));
   if (normalizedItems.some((item) => !Number.isInteger(item.product_id) || item.product_id <= 0 || item.quantity <= 0)) {
-    throw createHttpError('Carrinho contem item invalido.', 400);
+    throw createHttpError('Carrinho contem item inválido.', 400);
   }
 
   const seller = selectNextSeller();
@@ -941,7 +941,7 @@ const createAssistedRequestTransaction = db.transaction((payload = {}) => {
       FROM library_products
       WHERE id = ? AND active = 1 AND published = 1
     `).get(item.product_id);
-    if (!product) throw createHttpError('Produto indisponivel no catalogo publico.', 400);
+    if (!product) throw createHttpError('Produto indisponivel no catalogo público.', 400);
     insertItem.run(requestId, product.id, product.name, product.sku, item.quantity, product.price);
   });
 
@@ -1000,7 +1000,7 @@ function listAssistedRequests({ status = '', sellerId = '', q = '', limit = 100 
 
 function getAssistedRequest(reference) {
   const request = requestDto(findRequestByReference(reference));
-  if (!request) throw createHttpError('Carrinho assistido nao encontrado.', 404);
+  if (!request) throw createHttpError('Carrinho assistido não encontrado.', 404);
   request.assignment_history = db.prepare(`
     SELECT h.*, prev.display_name AS previous_seller_name, next.display_name AS new_seller_name, u.name AS changed_by_name
     FROM library_assignment_history h
@@ -1016,7 +1016,7 @@ function getAssistedRequest(reference) {
 function updateAssistedRequestItems(reference, items = []) {
   const request = getAssistedRequest(reference);
   if (!['pending', 'in_progress'].includes(request.status)) {
-    throw createHttpError('Este carrinho nao pode mais ser alterado.', 400);
+    throw createHttpError('Este carrinho não pode mais ser alterado.', 400);
   }
   if (!Array.isArray(items) || !items.length) throw createHttpError('Inclua ao menos um item.', 400);
 
@@ -1031,10 +1031,10 @@ function updateAssistedRequestItems(reference, items = []) {
       const productId = Number(item.product_id || item.productId);
       const itemQuantity = quantity(item.quantity || item.requested_quantity || 1);
       if (!Number.isInteger(productId) || productId <= 0 || itemQuantity <= 0) {
-        throw createHttpError('Item invalido.', 400);
+        throw createHttpError('Item inválido.', 400);
       }
       const product = db.prepare('SELECT * FROM library_products WHERE id = ? AND active = 1').get(productId);
-      if (!product) throw createHttpError('Produto da Livraria nao encontrado.', 404);
+      if (!product) throw createHttpError('Produto da Livraria não encontrado.', 404);
       insert.run(request.id, product.id, product.name, product.sku, itemQuantity, product.price);
     });
     db.prepare("UPDATE library_assisted_requests SET status = 'in_progress' WHERE id = ? AND status = 'pending'").run(request.id);
@@ -1045,7 +1045,7 @@ function updateAssistedRequestItems(reference, items = []) {
 
 function cancelAssistedRequest(reference) {
   const request = getAssistedRequest(reference);
-  if (request.status === 'completed') throw createHttpError('Carrinho ja convertido em venda.', 400);
+  if (request.status === 'completed') throw createHttpError('Carrinho já convertido em venda.', 400);
   db.prepare(`
     UPDATE library_assisted_requests
     SET status = 'cancelled', cancelled_at = datetime('now', '-3 hours')
@@ -1060,7 +1060,7 @@ function reassignAssistedRequest(reference, sellerId, userId, reason = 'manual_r
     throw createHttpError('Somente carrinhos pendentes ou em atendimento podem ser reatribuídos.', 400);
   }
   const seller = db.prepare('SELECT * FROM library_sellers WHERE id = ? AND active = 1').get(Number(sellerId));
-  if (!seller) throw createHttpError('Vendedor ativo nao encontrado.', 404);
+  if (!seller) throw createHttpError('Vendedor ativo não encontrado.', 404);
 
   const transaction = db.transaction(() => {
     db.prepare(`
@@ -1162,13 +1162,13 @@ const createSaleTransaction = db.transaction((payload, user) => {
     const productId = Number(item.product_id || item.productId);
     const itemQuantity = quantity(item.quantity || 1);
     if (!Number.isInteger(productId) || productId <= 0 || itemQuantity <= 0) {
-      throw createHttpError('Item de venda invalido.', 400);
+      throw createHttpError('Item de venda inválido.', 400);
     }
 
     const product = db.prepare('SELECT * FROM library_products WHERE id = ? AND active = 1').get(productId);
-    if (!product) throw createHttpError('Produto da Livraria nao encontrado.', 404);
+    if (!product) throw createHttpError('Produto da Livraria não encontrado.', 404);
     if (quantity(product.stock_quantity) < itemQuantity) {
-      throw createHttpError(`${product.name} nao possui estoque suficiente.`, 400);
+      throw createHttpError(`${product.name} não possui estoque suficiente.`, 400);
     }
 
     const before = quantity(product.stock_quantity);
@@ -1250,7 +1250,7 @@ function convertAssistedRequest(reference, payload = {}, user) {
     const request = getAssistedRequest(reference);
     if (request.status === 'completed' && request.sale_id) return request.sale_id;
     if (['cancelled', 'expired'].includes(request.status)) {
-      throw createHttpError('Este carrinho nao pode ser convertido em venda.', 400);
+      throw createHttpError('Este carrinho não pode ser convertido em venda.', 400);
     }
     if (!request.items.length) throw createHttpError('Carrinho sem itens.', 400);
 
@@ -1804,7 +1804,7 @@ function stockSpreadsheetSelect() {
       p.sku,
       COALESCE(c.name, 'Sem categoria') AS categoria,
       CASE WHEN p.active = 1 THEN 'Ativo' ELSE 'Inativo' END AS status,
-      CASE WHEN p.published = 1 THEN 'Publicado' ELSE 'Nao publicado' END AS publicado,
+      CASE WHEN p.published = 1 THEN 'Publicado' ELSE 'Não publicado' END AS publicado,
       p.stock_quantity AS quantidade,
       p.cost_price AS custo_unitario,
       p.stock_quantity * p.cost_price AS valor_estoque,
@@ -1815,7 +1815,7 @@ function stockSpreadsheetSelect() {
         SELECT MAX(m.created_at)
         FROM library_inventory_movements m
         WHERE m.product_id = p.id
-      ) AS ultima_movimentacao,
+      ) AS última_movimentacao,
       p.created_at AS cadastrado_em
     FROM library_products p
     LEFT JOIN library_categories c ON c.id = p.category_id
@@ -1860,7 +1860,7 @@ function getLibraryStockSpreadsheet(params = {}) {
     preco_venda: 'preco_venda',
     valor_potencial: 'valor_potencial',
     lucro_potencial: 'lucro_potencial',
-    ultima_movimentacao: 'datetime(ultima_movimentacao)'
+    ultima_movimentacao: 'datetime(última_movimentacao)'
   };
   const orderBy = `${sortMap[filters.sort]} ${filters.order}, produto COLLATE NOCASE ASC, id ASC`;
   const total = db.prepare(`

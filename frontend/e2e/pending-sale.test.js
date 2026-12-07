@@ -39,7 +39,7 @@ async function openPendingSale(t, { width = 390, productCount = 1, rejectCustome
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/sales') && route.request().method() === 'POST') {
       sales.push(route.request().postDataJSON())
-      if (rejectCustomer && sales.length === 1) await route.fulfill({ status: 400, json: { message: 'Dados invalidos.', issues: [{ code: 'custom', path: ['customer_name'], message: pendingCustomerMessage }] } })
+      if (rejectCustomer && sales.length === 1) await route.fulfill({ status: 400, json: { message: 'Dados inválidos.', issues: [{ code: 'custom', path: ['customer_name'], message: pendingCustomerMessage }] } })
       else await route.fulfill({ json: { id: 123, total: productCount * 10 } })
     } else await route.fulfill({ json: path.endsWith('/products') ? products : [] })
   })
@@ -50,10 +50,10 @@ async function openPendingSale(t, { width = 390, productCount = 1, rejectCustome
   return { page, sales }
 }
 
-test('pagamento pendente: cliente vazio recebe destaque, mensagem, foco e permite correcao', async (t) => {
+test('pagamento pendente: cliente vazio recebe destaque, mensagem, foco e permite correção', async (t) => {
   const { page, sales } = await openPendingSale(t)
   const customer = page.getByPlaceholder('Nome de quem ficou pendente')
-  await page.getByLabel('Observacoes', { exact: true }).fill('Manter observacao da venda')
+  await page.getByLabel('Observacoes', { exact: true }).fill('Manter observação da venda')
   await page.getByRole('button', { name: /pagamento.*10,00/ }).click()
   assert.equal(sales.length, 0)
   assert.equal(await page.getByRole('dialog', { name: 'Confirmar venda' }).count(), 0)
@@ -69,15 +69,15 @@ test('pagamento pendente: cliente vazio recebe destaque, mensagem, foco e permit
   assert.equal(await invalid(customer), pendingCustomerMessage)
   await customer.fill('Maria')
   await page.waitForFunction(() => !document.querySelector('[name="customer_name"]').hasAttribute('aria-invalid'))
-  assert.equal(await page.locator('[name="notes"]').inputValue(), 'Manter observacao da venda')
+  assert.equal(await page.locator('[name="notes"]').inputValue(), 'Manter observação da venda')
   assert.equal(await page.getByRole('combobox').inputValue(), 'pagamento_pendente')
   await page.getByRole('button', { name: /pagamento.*10,00/ }).click()
   await page.getByRole('dialog', { name: 'Confirmar venda' }).getByRole('button', { name: 'Confirmar venda', exact: true }).click()
   await page.getByText('Venda #123 registrada:', { exact: false }).waitFor()
-  assert.deepEqual(sales, [{ payment_method: 'pagamento_pendente', customer_name: 'Maria', notes: 'Manter observacao da venda', items: [{ product_id: 1, quantity: 1 }] }])
+  assert.deepEqual(sales, [{ payment_method: 'pagamento_pendente', customer_name: 'Maria', notes: 'Manter observação da venda', items: [{ product_id: 1, quantity: 1 }] }])
 })
 
-test('pagamento pendente: campo invalido fora da tela recebe foco e rolagem', async (t) => {
+test('pagamento pendente: campo inválido fora da tela recebe foco e rolagem', async (t) => {
   const { page, sales } = await openPendingSale(t, { productCount: 8 })
   const customer = page.getByPlaceholder('Nome de quem ficou pendente')
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -87,7 +87,7 @@ test('pagamento pendente: campo invalido fora da tela recebe foco e rolagem', as
   assert.equal(await customer.evaluate((element) => element === document.activeElement), true)
   const rect = await customer.boundingBox()
   assert.ok(rect.y >= 0 && rect.y + rect.height < 600, 'O campo deve ficar inteiramente dentro da tela')
-  assert.equal(await customer.evaluate((element) => document.elementFromPoint(element.getBoundingClientRect().left + 10, element.getBoundingClientRect().top + 10) === element), true, 'O campo nao pode ficar coberto pela barra de acao')
+  assert.equal(await customer.evaluate((element) => document.elementFromPoint(element.getBoundingClientRect().left + 10, element.getBoundingClientRect().top + 10) === element), true, 'O campo não pode ficar coberto pela barra de acao')
   assert.equal(sales.length, 0)
   await page.screenshot({ path: join(tmpdir(), 'shalom-pending-sale-scroll.png') })
 })

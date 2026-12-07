@@ -13,12 +13,12 @@ const { createBackup, importBackup } = require('../src/services/backupService');
 
 initDatabase();
 
-test('importacao rejeita arquivo vazio ou sem extensao sqlite', async () => {
-  await assert.rejects(importBackup(Buffer.alloc(0), 'backup.sqlite'), /arquivo SQLite valido/i);
-  await assert.rejects(importBackup(Buffer.from('invalido'), 'backup.txt'), /extensao \.sqlite/i);
+test('importação rejeita arquivo vazio ou sem extensão sqlite', async () => {
+  await assert.rejects(importBackup(Buffer.alloc(0), 'backup.sqlite'), /arquivo SQLite válido/i);
+  await assert.rejects(importBackup(Buffer.from('invalido'), 'backup.txt'), /extensão \.sqlite/i);
 });
 
-test('importacao valida o SQLite antes de persistir o backup', async () => {
+test('importação válida o SQLite antes de persistir o backup', async () => {
   const backup = await importBackup(db.serialize(), 'backup.sqlite');
 
   assert.match(backup.file, /^lanchonete-importado-/);

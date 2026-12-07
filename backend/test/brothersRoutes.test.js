@@ -60,7 +60,7 @@ async function request(pathname, token, options = {}) {
   return { response, body: await response.json().catch(() => null) };
 }
 
-test('Admin tem acesso completo e permissoes explicitas separam cadastro de acompanhamentos', async () => {
+test('Admin tem acesso completo e permissões explicitas separam cadastro de acompanhamentos', async () => {
   const adminList = await request('/brothers', adminToken);
   assert.equal(adminList.response.status, 200, `Admin deve consultar cadastros: ${JSON.stringify(adminList.body)}`);
 
@@ -81,19 +81,19 @@ test('Admin tem acesso completo e permissoes explicitas separam cadastro de acom
     'Admin deve consultar acompanhamentos');
 
   const followup = await request(`/brothers/${brotherId}/followups`, coordinatorToken, {
-    method: 'POST', body: { occurred_on: '2026-11-26', category: 'pastoral', notes: 'Conteudo confidencial', status: 'completed' }
+    method: 'POST', body: { occurred_on: '2026-11-26', category: 'pastoral', notes: 'Conteúdo confidencial', status: 'completed' }
   });
   assert.equal(followup.response.status, 201);
   followupId = followup.body.id;
   assert.equal((await request(`/brothers/${brotherId}/followups`, coordinatorToken)).response.status, 403,
-    'Permissao para registrar nao concede consulta aos acompanhamentos');
+    'Permissão para registrar não concede consulta aos acompanhamentos');
 
   const listing = await request('/brothers?q=Teste', coordinatorToken);
   assert.equal(listing.response.status, 200);
   assert.equal(listing.body.items[0].full_name, 'Irmã de Teste');
   assert.equal(Object.hasOwn(listing.body.items[0], 'phone'), false);
   assert.equal(Object.hasOwn(listing.body.items[0], 'groups'), false);
-  assert.equal(JSON.stringify(listing.body).includes('Conteudo confidencial'), false);
+  assert.equal(JSON.stringify(listing.body).includes('Conteúdo confidencial'), false);
 
   const followupReadGrant = await request(`/users/${coordinatorId}/brother-permissions`, adminToken, {
     method: 'PATCH', body: { permissions: ['brothers:read', 'brothers:create', 'brothers:followups:create', 'brothers:followups:read'] }
@@ -101,25 +101,25 @@ test('Admin tem acesso completo e permissoes explicitas separam cadastro de acom
   assert.equal(followupReadGrant.response.status, 200);
   const authorizedFollowups = await request(`/brothers/${brotherId}/followups`, coordinatorToken);
   assert.equal(authorizedFollowups.response.status, 200);
-  assert.equal(authorizedFollowups.body[0].notes, 'Conteudo confidencial');
+  assert.equal(authorizedFollowups.body[0].notes, 'Conteúdo confidencial');
 });
 
-test('grupos e servicos preservam periodos, filtros e historico de situacao cadastral', async () => {
+test('grupos e serviços preservam periodos, filtros e histórico de situação cadastral', async () => {
   const grant = await request(`/users/${coordinatorId}/brother-permissions`, adminToken, {
     method: 'PATCH', body: { permissions: ['brothers:read', 'brothers:create', 'brothers:update', 'brothers:groups:manage', 'brothers:ministries:manage', 'brothers:followups:read', 'brothers:followups:create', 'brothers:followups:update'] }
   });
   assert.equal(grant.response.status, 200);
 
   const group = await request('/brothers/groups', coordinatorToken, {
-    method: 'POST', body: { name: 'Grupo de Teste', description: 'Grupo temporario', responsible_brother_id: brotherId, active: true }
+    method: 'POST', body: { name: 'Grupo de Teste', description: 'Grupo temporário', responsible_brother_id: brotherId, active: true }
   });
   assert.equal(group.response.status, 201);
   const secondBrother = await request('/brothers', coordinatorToken, {
-    method: 'POST', body: { full_name: 'Outro Irmao de Teste' }
+    method: 'POST', body: { full_name: 'Outro Irmão de Teste' }
   });
   assert.equal(secondBrother.response.status, 201);
   const reassignedGroup = await request(`/brothers/groups/${group.body.id}`, coordinatorToken, {
-    method: 'PATCH', body: { name: 'Grupo de Teste', description: 'Grupo temporario', responsible_brother_id: secondBrother.body.id, active: true }
+    method: 'PATCH', body: { name: 'Grupo de Teste', description: 'Grupo temporário', responsible_brother_id: secondBrother.body.id, active: true }
   });
   assert.equal(reassignedGroup.response.status, 200);
   const ministry = await request('/brothers/ministries', coordinatorToken, {

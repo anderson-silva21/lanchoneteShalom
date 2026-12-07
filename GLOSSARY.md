@@ -23,6 +23,12 @@ Ministério ou frente de atuação da comunidade em que irmãos exercem funçõe
 **Estrutura de serviço**:
 Hierarquia própria de um serviço, formada por níveis configuráveis como coordenações e equipes, com responsáveis e integrantes vinculados por período.
 
+**Unidade organizacional**:
+Nível configurável da hierarquia institucional, como Comunidade, Missão ou Difusão. Pode conter outras unidades, serviços e responsabilidades com vigência.
+
+**Responsabilidade organizacional**:
+Vínculo datado entre um irmão e uma unidade ou serviço, com função configurável e histórico de encerramento ou transferência.
+
 **Acompanhamento**:
 Registro reservado de uma conversa ou cuidado pessoal realizado com um irmão por uma pessoa responsável.
 

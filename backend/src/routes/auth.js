@@ -64,7 +64,7 @@ router.post('/login', (req, res) => {
     });
     res.set('Retry-After', String(lockStatus.retryAfterSeconds));
     return res.status(423).json({
-      message: buildRetryMessage('Usuario bloqueado temporariamente por tentativas de login invalidas.', lockStatus.retryAfterSeconds),
+      message: buildRetryMessage('Usuário bloqueado temporariamente por tentativas de login inválidas.', lockStatus.retryAfterSeconds),
       locked_until: lockStatus.lockedUntil,
       retry_after_seconds: lockStatus.retryAfterSeconds
     });
@@ -88,12 +88,12 @@ router.post('/login', (req, res) => {
         : 60;
       res.set('Retry-After', String(retryAfterSeconds));
       return res.status(423).json({
-        message: buildRetryMessage('Usuario bloqueado temporariamente por tentativas de login invalidas.', retryAfterSeconds),
+        message: buildRetryMessage('Usuário bloqueado temporariamente por tentativas de login inválidas.', retryAfterSeconds),
         locked_until: failure.lockedUntil
       });
     }
 
-    return res.status(401).json({ message: 'Usuario ou senha invalidos.' });
+    return res.status(401).json({ message: 'Usuário ou senha inválidos.' });
   }
 
   if (Number(user.active) !== 1) {
@@ -103,7 +103,7 @@ router.post('/login', (req, res) => {
       username: normalizedUsername,
       reason: 'inactive_user'
     });
-    return res.status(403).json({ message: 'Usuario inativo.' });
+    return res.status(403).json({ message: 'Usuário inativo.' });
   }
 
   clearLoginFailures(user.id);
@@ -123,14 +123,14 @@ router.get('/me', authenticate, (req, res) => {
 router.post('/change-password', authenticate, (req, res) => {
   const payload = changePasswordSchema.parse(req.body);
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
-  if (!user || Number(user.active) !== 1) return res.status(401).json({ message: 'Usuario inativo ou sessao invalida.' });
+  if (!user || Number(user.active) !== 1) return res.status(401).json({ message: 'Usuário inativo ou sessão inválida.' });
 
   if (!bcrypt.compareSync(payload.current_password, user.password_hash)) {
-    return res.status(400).json({ message: 'Senha atual invalida.', fieldErrors: { current_password: 'Confira a senha temporaria informada.' } });
+    return res.status(400).json({ message: 'Senha atual inválida.', fieldErrors: { current_password: 'Confira a senha temporária informada.' } });
   }
 
   if (bcrypt.compareSync(payload.new_password, user.password_hash)) {
-    return res.status(400).json({ message: 'A nova senha deve ser diferente da senha temporaria.', fieldErrors: { new_password: 'Escolha uma senha diferente da senha temporaria.' } });
+    return res.status(400).json({ message: 'A nova senha deve ser diferente da senha temporária.', fieldErrors: { new_password: 'Escolha uma senha diferente da senha temporária.' } });
   }
 
   db.prepare(`

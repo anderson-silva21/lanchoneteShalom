@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { filterSheetRows } = require('../src/routes/spreadsheet');
 
-test('filtros da planilha de vendas combinam busca, periodo e campos do dominio', () => {
+test('filtros da planilha de vendas combinam busca, período e campos do dominio', () => {
   const rows = [
     { venda_id: 1, data_hora: '2026-09-20 10:00:00', operador: 'Anderson', pagamento: 'pix', status_pagamento: 'pago', cliente: 'Maria' },
     { venda_id: 2, data_hora: '2026-09-22 11:00:00', operador: 'Danielle', pagamento: 'dinheiro', status_pagamento: 'pago', cliente: 'Joao' },

@@ -7,3 +7,6 @@ dist/
 database/*.sqlite
 database/*.sqlite-*
 database/backups/
+frontend/public/organization-photos/
+Quadrante Difus*2026.xlsx
+database/uploads/brothers/

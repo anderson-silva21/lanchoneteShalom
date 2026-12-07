@@ -28,14 +28,14 @@ const navItems = [
   { key: 'products', label: 'Produtos', icon: Boxes },
   { key: 'sheet', label: 'Planilha', icon: FileSpreadsheet },
   { key: 'library', label: 'Livraria', icon: BookOpen },
-  { key: 'brothers', label: 'Gestao de Irmaos', icon: UsersRound },
+  { key: 'brothers', label: 'Gestão de Irmãos', icon: UsersRound },
   { key: 'settings', label: 'Sistema', icon: Settings }
 ]
 
 const mobileNavLabels = { dashboard: 'Início', sales: 'Vender', library: 'Livraria', brothers: 'Irmãos' }
 
 function getFirstName(fullName) {
-  return String(fullName || '').trim().split(/\s+/)[0] || 'Usuario'
+  return String(fullName || '').trim().split(/\s+/)[0] || 'Usuário'
 }
 
 export function AppShell({ activeView, setActiveView, pageTitle, onBack, user, darkMode, setDarkMode, setupEnabled = false, onLogout, children }) {
@@ -152,7 +152,7 @@ export function AppShell({ activeView, setActiveView, pageTitle, onBack, user, d
                   {showProfileSummary ? <p className="break-words text-[11px] font-semibold text-shalom-orange dark:text-shalom-gold">{profileSummary}</p> : null}
                 </div>
                 <div className="hidden lg:block">
-                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-shalom-orange dark:text-shalom-gold/90">{activeView === 'brothers' ? 'Comunidade Shalom' : 'Gestao da difusao'}</p>
+                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-shalom-orange dark:text-shalom-gold/90">{activeView === 'brothers' ? 'Comunidade Shalom' : 'Gestão da difusão'}</p>
                   <h1 className="font-display text-2xl font-semibold leading-tight text-shalom-deep dark:text-white">{pageTitle || allowedNavItems.find((item) => item.key === activeView)?.label}</h1>
                 </div>
               </div>
@@ -183,7 +183,7 @@ export function AppShell({ activeView, setActiveView, pageTitle, onBack, user, d
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-0 pt-4 scrollbar-thin sm:px-5 lg:h-auto lg:overflow-visible lg:overscroll-auto lg:px-8 lg:pb-5 lg:pt-5">{children}</main>
       </div>
 
-      <nav className="mobile-bottom-nav relative z-40 flex h-[var(--mobile-bottom-nav-height)] flex-none items-center border-t border-line bg-white px-2 pb-[env(safe-area-inset-bottom)] dark:border-shalom-gold/15 dark:bg-shalom-night lg:hidden" aria-label="Navegacao principal">
+      <nav className="mobile-bottom-nav relative z-40 flex h-[var(--mobile-bottom-nav-height)] flex-none items-center border-t border-line bg-white px-2 pb-[env(safe-area-inset-bottom)] dark:border-shalom-gold/15 dark:bg-shalom-night lg:hidden" aria-label="Navegação principal">
         <div className="mx-auto grid w-full max-w-lg grid-flow-col auto-cols-fr items-center gap-1">
           {mobilePrimaryItems.map((item) => {
             const Icon = item.icon
@@ -203,10 +203,10 @@ export function AppShell({ activeView, setActiveView, pageTitle, onBack, user, d
               </button>
             )
           })}
-          {mobileMoreItems.length > 0 && <button type="button" className={`mobile-nav-item ${mobileMoreOpen || mobileMoreItems.some((item) => item.key === activeView) ? 'mobile-nav-item-active' : ''}`} onClick={() => setMobileMoreOpen((open) => !open)} aria-expanded={mobileMoreOpen} aria-label="Mais modulos"><Ellipsis size={19} aria-hidden="true" /><span>Mais</span></button>}
+          {mobileMoreItems.length > 0 && <button type="button" className={`mobile-nav-item ${mobileMoreOpen || mobileMoreItems.some((item) => item.key === activeView) ? 'mobile-nav-item-active' : ''}`} onClick={() => setMobileMoreOpen((open) => !open)} aria-expanded={mobileMoreOpen} aria-label="Mais módulos"><Ellipsis size={19} aria-hidden="true" /><span>Mais</span></button>}
         </div>
       </nav>
-      {mobileMoreOpen && <><button type="button" aria-label="Fechar menu Mais" className="fixed inset-0 z-40 bg-black/20 lg:hidden" onClick={() => setMobileMoreOpen(false)} /><div className="fixed bottom-[var(--mobile-bottom-nav-height)] right-3 z-50 w-60 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg dark:border-shalom-gold/20 dark:bg-shalom-night lg:hidden" role="menu" aria-label="Outros modulos">{mobileMoreItems.map((item) => { const Icon=item.icon; return <button key={item.key} type="button" role="menuitem" className={`flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm ${activeView===item.key?'font-semibold text-shalom-blue dark:text-shalom-gold':'text-ink dark:text-slate-100'}`} onClick={()=>{selectView(item.key);setMobileMoreOpen(false)}}><Icon size={18}/>{item.label}</button> })}</div></>}
+      {mobileMoreOpen && <><button type="button" aria-label="Fechar menu Mais" className="fixed inset-0 z-40 bg-black/20 lg:hidden" onClick={() => setMobileMoreOpen(false)} /><div className="fixed bottom-[var(--mobile-bottom-nav-height)] right-3 z-50 w-60 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg dark:border-shalom-gold/20 dark:bg-shalom-night lg:hidden" role="menu" aria-label="Outros módulos">{mobileMoreItems.map((item) => { const Icon=item.icon; return <button key={item.key} type="button" role="menuitem" className={`flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm ${activeView===item.key?'font-semibold text-shalom-blue dark:text-shalom-gold':'text-ink dark:text-slate-100'}`} onClick={()=>{selectView(item.key);setMobileMoreOpen(false)}}><Icon size={18}/>{item.label}</button> })}</div></>}
     </div>
   )
 }

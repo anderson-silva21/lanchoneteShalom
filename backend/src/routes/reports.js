@@ -18,7 +18,7 @@ const reportQueries = {
     query: 'SELECT * FROM v_stock_batches_sheet ORDER BY produto, date(validade), lote_id'
   },
   sales: {
-    title: 'Historico de vendas',
+    title: 'Histórico de vendas',
     query: 'SELECT * FROM v_sales_sheet ORDER BY data_hora DESC'
   },
   movements: {
@@ -27,7 +27,7 @@ const reportQueries = {
       SELECT
         m.id,
         m.created_at AS data_hora,
-        p.internal_code AS codigo_produto,
+        p.internal_code AS código_produto,
         p.name AS produto,
         p.unit AS unidade,
         m.batch_id AS lote_id,
@@ -36,14 +36,14 @@ const reportQueries = {
         m.quantity_before AS antes,
         m.quantity_after AS depois,
         m.expiration_date AS validade,
-        m.notes AS observacoes
+        m.notes AS observações
       FROM inventory_movements m
       JOIN products p ON p.id = m.product_id
       ORDER BY m.created_at DESC
     `
   },
   post_event_inventory: {
-    title: 'Inventario pos-evento',
+    title: 'Inventário pos-evento',
     query: 'SELECT * FROM v_post_event_inventory_sheet ORDER BY registrado_em DESC, categoria, produto'
   },
   sale_items: {
@@ -176,7 +176,7 @@ router.get('/export', async (req, res, next) => {
     const format = req.query.format || 'csv';
     const report = reportQueries[type];
 
-    if (!report) return res.status(400).json({ message: 'Relatorio invalido.' });
+    if (!report) return res.status(400).json({ message: 'Relatório inválido.' });
 
     const rows = formatReportRows(type, db.prepare(report.query).all());
     const filename = `${type}-${brazilDate()}`;
@@ -200,7 +200,7 @@ router.get('/export', async (req, res, next) => {
       return toPdfStream(rows, report.title).pipe(res);
     }
 
-    return res.status(400).json({ message: 'Formato invalido.' });
+    return res.status(400).json({ message: 'Formato inválido.' });
   } catch (error) {
     return next(error);
   }

@@ -48,7 +48,7 @@ test.before(async () => {
 
 test.after(() => { server.close(); db.close(); fs.rmSync(tempDir, { recursive: true, force: true }); });
 
-test('API identifica customer_name quando pagamento pendente esta sem cliente', async () => {
+test('API identifica customer_name quando pagamento pendente está sem cliente', async () => {
   for (const customerName of [undefined, null, '', '   ']) {
     const response = await fetch(`${baseUrl}/sales`, {
       method: 'POST', headers: auth('cashier'), body: JSON.stringify({
@@ -66,7 +66,7 @@ test('API identifica customer_name quando pagamento pendente esta sem cliente', 
   assert.equal(db.prepare('SELECT stock_quantity FROM products WHERE id = ?').get(productId).stock_quantity, 20);
 });
 
-test('caixa visualiza combos para vender mas nao administra', async () => {
+test('caixa visualiza combos para vender mas não administra', async () => {
   const payload = { name: 'Combo Cafe', sale_price: 4, is_promotion: true, expires_at: null, active: true, items: [{ product_id: productId, quantity: 1 }] };
   const getResponse = await fetch(`${baseUrl}/combos`, { headers: auth('cashier') });
   assert.equal(getResponse.status, 200);
@@ -91,7 +91,7 @@ test('financeiro cria e edita oferta que aparece no PDV', async () => {
   assert.equal(adminResponse.status, 201);
 });
 
-test('produto persiste, retorna e remove URL de imagem e rejeita protocolo invalido', async () => {
+test('produto persiste, retorna e remove URL de imagem e rejeita protocolo inválido', async () => {
   const baseProduct = { name: 'Suco', category: 'Bebidas', cost_price: 2, sale_price: 6, stock_quantity: 0, min_stock: 0, supplier: null, unit: 'unidade', expiration_date: null, active: 1 };
   const createdResponse = await fetch(`${baseUrl}/products`, { method: 'POST', headers: auth('finance'), body: JSON.stringify({ ...baseProduct, image_url: 'https://example.com/suco.jpg' }) });
   assert.equal(createdResponse.status, 201);
@@ -106,7 +106,7 @@ test('produto persiste, retorna e remove URL de imagem e rejeita protocolo inval
   assert.equal(invalid.status, 400);
 });
 
-test('cadastro de produto normaliza upload valido para WebP com nome seguro', async () => {
+test('cadastro de produto normaliza upload válido para WebP com nome seguro', async () => {
   const form = new FormData();
   Object.entries({
     name: 'Produto com imagem',
@@ -179,12 +179,12 @@ test('cadastro de produto normaliza upload valido para WebP com nome seguro', as
   assert.equal(
     (await fetch(`${new URL(created.image_url).origin}/api/products/images/${orphanFilename}`)).status,
     404,
-    'o cache em disco nao deve sobreviver como fonte autoritativa apos uma restauracao'
+    'o cache em disco não deve sobreviver como fonte autoritativa após uma restauracao'
   );
   fs.unlinkSync(path.join(process.env.PRODUCT_UPLOAD_DIR, orphanFilename));
 });
 
-test('edicao de produto troca e remove a imagem armazenada', async () => {
+test('edição de produto troca e remove a imagem armazenada', async () => {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
   const replaceForm = new FormData();
   replaceForm.set('image', new Blob([png], { type: 'image/png' }), 'troca.png');
@@ -216,15 +216,15 @@ test('edicao de produto troca e remove a imagem armazenada', async () => {
 test('upload rejeita assinatura falsa, MIME inconsistente e arquivo acima de 2 MB', async () => {
   const validPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
   const cases = [
-    { name: 'falso.png', type: 'image/png', bytes: Buffer.from('<script>alert(1)</script>'), message: /conteudo do arquivo/i },
-    { name: 'inconsistente.jpg', type: 'image/jpeg', bytes: validPng, message: /conteudo do arquivo/i },
-    { name: 'grande.png', type: 'image/png', bytes: Buffer.alloc((2 * 1024 * 1024) + 1), message: /maximo 2 MB/i }
+    { name: 'falso.png', type: 'image/png', bytes: Buffer.from('<script>alert(1)</script>'), message: /conteúdo do arquivo/i },
+    { name: 'inconsistente.jpg', type: 'image/jpeg', bytes: validPng, message: /conteúdo do arquivo/i },
+    { name: 'grande.png', type: 'image/png', bytes: Buffer.alloc((2 * 1024 * 1024) + 1), message: /máximo 2 MB/i }
   ];
 
   for (const [index, item] of cases.entries()) {
     const form = new FormData();
     Object.entries({
-      name: `Upload invalido ${index}`,
+      name: `Upload inválido ${index}`,
       category: 'Bebidas',
       cost_price: '2',
       sale_price: '6',
@@ -245,7 +245,7 @@ test('upload rejeita assinatura falsa, MIME inconsistente e arquivo acima de 2 M
     assert.match(payload.message, item.message, item.name);
   }
 
-  const invalidProducts = db.prepare("SELECT COUNT(*) AS count FROM products WHERE name LIKE 'Upload invalido %'").get();
+  const invalidProducts = db.prepare("SELECT COUNT(*) AS count FROM products WHERE name LIKE 'Upload inválido %'").get();
   assert.equal(invalidProducts.count, 0);
 });
 
@@ -274,7 +274,7 @@ test('visibilidade no PDV tem default visivel e RBAC dedicado', async () => {
   assert.ok(refreshedCatalog.some((product) => product.id === created.id));
 });
 
-test('produto sem preco nao e elegivel para o catalogo e preserva a preferencia de visibilidade', async () => {
+test('produto sem preco não e elegivel para o catalogo e preserva a preferencia de visibilidade', async () => {
   const baseProduct = { name: 'Item sem preco', category: 'Outros', cost_price: 5, sale_price: 0, stock_quantity: 4, min_stock: 0, supplier: null, unit: 'unidade', expiration_date: null, active: 1 };
   const createdResponse = await fetch(`${baseUrl}/products`, { method: 'POST', headers: auth('admin'), body: JSON.stringify(baseProduct) });
   assert.equal(createdResponse.status, 201);

@@ -84,15 +84,15 @@ function PosCatalog({ products, combos, cart, total, itemCount, message, catalog
     <section className={`pos-view pos-catalog-view mx-auto min-w-0 max-w-[1400px] ${itemCount > 0 ? 'pos-view-with-action' : ''}`}>
       <div className="pos-catalog-header sticky -top-4 z-20 -mx-3 border-b border-line/80 bg-[#f8f8f8]/95 px-3 pb-2 pt-1 backdrop-blur dark:border-shalom-gold/10 dark:bg-shalom-night/95 sm:-mx-5 sm:px-5 lg:mx-0 lg:px-0">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <div><h2 className="font-display text-xl font-semibold lg:text-2xl">Vender</h2><p className="mission-muted mt-1 hidden text-sm lg:block">Selecione os produtos para esta venda</p></div>
+          <div><h2 className="font-display text-xl font-semibold lg:text-2xl">Vender</h2><p className="mission-muted mt-1 hidden text-sm lg:block">Selecione os produtos para está venda</p></div>
           <button type="button" className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-shalom-blue dark:text-shalom-gold" onClick={onOpenCart}>
             <UserRound size={18} aria-hidden="true" /> Cliente
           </button>
         </div>
         <label className="relative block max-w-3xl lg:mt-5">
-          <span className="sr-only">Buscar produto ou codigo</span>
+          <span className="sr-only">Buscar produto ou código</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 mission-muted" size={19} aria-hidden="true" />
-          <input className="mission-input h-11 w-full pl-10 pr-3" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar produto ou codigo" type="search" />
+          <input className="mission-input h-11 w-full pl-10 pr-3" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar produto ou código" type="search" />
         </label>
         <div className="scrollbar-hidden -mx-3 mt-2 flex gap-5 overflow-x-auto px-3 sm:mx-0 sm:px-0 lg:mt-4 lg:gap-7" role="tablist" aria-label="Categorias de produtos">
           {categoryNames.map((name) => (
@@ -102,7 +102,7 @@ function PosCatalog({ products, combos, cart, total, itemCount, message, catalog
       </div>
 
       {message ? <p className="my-3 border-l-4 border-shalom-orange bg-white/60 px-3 py-2 text-sm dark:bg-white/5" role="status">{message}</p> : null}
-      {catalogLoading ? <p className="py-12 text-center mission-muted" role="status">Carregando produtos...</p> : catalogError ? <div className="py-12 text-center" role="alert"><p className="font-semibold text-shalom-wine dark:text-rose-200">Nao foi possivel carregar os produtos.</p><p className="mission-muted mt-2 text-sm">{catalogError}</p></div> : visibleItems.length ? (
+      {catalogLoading ? <p className="py-12 text-center mission-muted" role="status">Carregando produtos...</p> : catalogError ? <div className="py-12 text-center" role="alert"><p className="font-semibold text-shalom-wine dark:text-rose-200">Não foi possível carregar os produtos.</p><p className="mission-muted mt-2 text-sm">{catalogError}</p></div> : visibleItems.length ? (
         <div className="pos-product-grid grid border-l border-t border-line/70 dark:border-shalom-gold/10">
           {visibleItems.map(({ item, type }) => {
             const key = `${type}-${item.id}`
@@ -129,7 +129,7 @@ function PosCart({ cart, total, payment, customerName, notes, loading, message, 
     <ValidatedForm ref={formRef} scrollToError className={`pos-view mx-auto min-w-0 max-w-3xl ${cart.length ? 'pos-view-with-action' : ''}`} onSubmit={(event) => { event.preventDefault(); onCheckout() }}>
       <header className="mb-2 flex items-center gap-2 border-b border-line/80 pb-3 dark:border-shalom-gold/10">
         <button type="button" className="flex h-11 w-11 items-center justify-center rounded-md" onClick={onBack} aria-label="Voltar ao catalogo"><ArrowLeft size={22} /></button>
-        <div><h2 className="font-display text-xl font-semibold">Carrinho</h2><p className="mission-muted text-xs">{cart.length ? 'Revise os itens e o pagamento' : 'Sua venda ainda nao tem itens'}</p></div>
+        <div><h2 className="font-display text-xl font-semibold">Carrinho</h2><p className="mission-muted text-xs">{cart.length ? 'Revise os itens e o pagamento' : 'Sua venda ainda não tem itens'}</p></div>
       </header>
 
       {cart.length ? <div className="divide-y divide-line/80 dark:divide-shalom-gold/10">{cart.map((item) => (
@@ -143,9 +143,9 @@ function PosCart({ cart, total, payment, customerName, notes, loading, message, 
       ))}</div> : <div className="py-16 text-center"><ShoppingCart className="mx-auto mission-muted" size={30} /><p className="mt-3 font-semibold">Carrinho vazio</p><button type="button" className="mt-3 min-h-11 px-4 font-semibold text-shalom-blue dark:text-shalom-gold" onClick={onBack}>Adicionar produtos</button></div>}
 
       {cart.length ? <div className="mt-3 border-t border-line/80 pt-4 dark:border-shalom-gold/10">
-        <label className="block text-sm font-medium">Pagamento<FormControl unframed as="select" name="payment_method" className="mission-input mt-2 h-11 w-full px-3" value={payment} onChange={(event) => onPaymentChange(event.target.value)}><option value="pix">Pix</option><option value="cartao">Cartao</option><option value="dinheiro">Dinheiro</option><option value="pagamento_pendente">Pagamento pendente</option></FormControl></label>
+        <label className="block text-sm font-medium">Pagamento<FormControl unframed as="select" name="payment_method" className="mission-input mt-2 h-11 w-full px-3" value={payment} onChange={(event) => onPaymentChange(event.target.value)}><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option><option value="pagamento_pendente">Pagamento pendente</option></FormControl></label>
         {payment === 'pagamento_pendente' ? <label className="mt-4 block text-sm font-medium">Pessoa/cliente<FormControl unframed name="customer_name" required={payment === 'pagamento_pendente'} data-required-message={pendingCustomerMessage} className="mission-input mt-2 h-11 w-full px-3" value={customerName} onChange={(event) => onCustomerChange(event.target.value)} placeholder="Nome de quem ficou pendente" /></label> : null}
-        <label className="mt-4 block text-sm font-medium">Observacoes<FormControl unframed as="textarea" name="notes" className="mission-input mt-2 min-h-20 w-full px-3 py-2" value={notes} onChange={(event) => onNotesChange(event.target.value)} /></label>
+        <label className="mt-4 block text-sm font-medium">Observações<FormControl unframed as="textarea" name="notes" className="mission-input mt-2 min-h-20 w-full px-3 py-2" value={notes} onChange={(event) => onNotesChange(event.target.value)} /></label>
         {message ? <p className="mt-3 border-l-4 border-shalom-orange bg-white/60 px-3 py-2 text-sm dark:bg-white/5" role="status">{message}</p> : null}
         <div className="mt-5 flex items-center justify-between border-t border-line/80 pt-4 dark:border-shalom-gold/10"><span className="mission-muted">Total</span><strong className="font-display text-2xl text-shalom-blue dark:text-shalom-gold">{money.format(total)}</strong></div>
       </div> : null}
@@ -237,7 +237,7 @@ export function ComboCreatorModal({ products, onClose, onCreated, initialCombo =
 
         <ValidatedForm className="px-4 pb-24 lg:pb-0" onSubmit={submit}>
           <section className="py-5">
-            <h3 className="font-semibold">Informacoes basicas</h3>
+            <h3 className="font-semibold">Informações basicas</h3>
             <div className="scrollbar-hidden mt-2 flex gap-6 overflow-x-auto" role="tablist" aria-label="Tipo da oferta">
               {[['combo', 'Combo'], ['promotion', 'Promocao']].map(([kind, label]) => (
                 <button key={kind} type="button" role="tab" aria-selected={draft.kind === kind} className={`section-text-tab ${draft.kind === kind ? 'section-text-tab-active' : ''}`} onClick={() => setDraft((current) => ({ ...current, kind }))}>{label}</button>
@@ -286,11 +286,11 @@ export function ComboCreatorModal({ products, onClose, onCreated, initialCombo =
               <div className="mt-2 max-h-56 divide-y divide-line/70 overflow-y-auto scrollbar-thin dark:divide-shalom-gold/10">
                 {availableProducts.map((product) => (
                   <div key={product.id} className="flex min-w-0 items-center gap-3 py-3">
-                    <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{product.name}</strong><span className="mission-muted block truncate text-xs">{money.format(product.sale_price)} - {formatQuantityWithUnit(product.stock_quantity, product.unit)} disponiveis</span></span>
+                    <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{product.name}</strong><span className="mission-muted block truncate text-xs">{money.format(product.sale_price)} - {formatQuantityWithUnit(product.stock_quantity, product.unit)} disponíveis</span></span>
                     <button type="button" className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-shalom-blue disabled:opacity-35 dark:text-shalom-gold" onClick={() => updateProductQuantity(product, 1)} disabled={Number(product.stock_quantity) < 1}><Plus size={17} />Adicionar</button>
                   </div>
                 ))}
-                {!availableProducts.length ? <p className="mission-muted py-4 text-sm">Nenhum produto disponivel.</p> : null}
+                {!availableProducts.length ? <p className="mission-muted py-4 text-sm">Nenhum produto disponível.</p> : null}
               </div>
             </div>
           </section>
@@ -310,7 +310,7 @@ export function ComboCreatorModal({ products, onClose, onCreated, initialCombo =
             </div>
           </section>
 
-          {draft.kind === 'promotion' ? <section className="border-t border-line/80 py-5 dark:border-shalom-gold/10"><h3 className="font-semibold">Periodo</h3><p className="mission-muted mt-2 text-sm">A promocao expira automaticamente ao final do dia.</p></section> : null}
+          {draft.kind === 'promotion' ? <section className="border-t border-line/80 py-5 dark:border-shalom-gold/10"><h3 className="font-semibold">Período</h3><p className="mission-muted mt-2 text-sm">A promocao expira automaticamente ao final do dia.</p></section> : null}
 
           <section className="border-t border-line/80 py-5 dark:border-shalom-gold/10">
             <h3 className="font-semibold">Resumo</h3>
@@ -383,7 +383,7 @@ export function SalesTerminal({ onSaleComplete }) {
   const { total, itemCount: cartItemCount } = useMemo(() => getPosCartSummary(cart), [cart])
 
   function getCartLimitLabel(item) {
-    if (item.type === 'combo') return `${item.stockLimit} disponiveis`
+    if (item.type === 'combo') return `${item.stockLimit} disponíveis`
     return formatQuantityWithUnit(item.stockLimit, item.unit)
   }
 
@@ -393,14 +393,14 @@ export function SalesTerminal({ onSaleComplete }) {
     const stockLimit = Math.floor(Math.max(0, Number(available || 0)))
 
     if (stockLimit <= 0) {
-      setMessage(`${item.name} esta indisponivel no estoque.`)
+      setMessage(`${item.name} está indisponivel no estoque.`)
       return
     }
 
     setCart((current) => {
       const existingQuantity = current.find((cartItem) => cartItem.key === key)?.quantity || 0
       if (existingQuantity + 1 > stockLimit) {
-        setMessage(`${item.name} ja atingiu o limite disponivel (${type === 'combo' ? `${stockLimit} disponiveis` : formatQuantityWithUnit(stockLimit, item.unit)}).`)
+        setMessage(`${item.name} já atingiu o limite disponível (${type === 'combo' ? `${stockLimit} disponíveis` : formatQuantityWithUnit(stockLimit, item.unit)}).`)
         return current
       }
       setMessage('')
@@ -420,7 +420,7 @@ function validateSale() {
   const exceededItem = cart.find((item) => item.quantity > item.stockLimit)
 
   if (exceededItem) {
-    return `${exceededItem.name} passou do limite disponivel (${getCartLimitLabel(exceededItem)}).`
+    return `${exceededItem.name} passou do limite disponível (${getCartLimitLabel(exceededItem)}).`
   }
 
   if (payment === 'pagamento_pendente' && !customerName.trim()) {
@@ -488,7 +488,7 @@ function closeSaleConfirmation() {
         await loadData()
         onSaleComplete()
       } catch (refreshError) {
-        setMessage(`Venda #${sale.id} registrada: ${money.format(sale.total)}. Nao foi possivel atualizar a tela: ${refreshError.message}`)
+        setMessage(`Venda #${sale.id} registrada: ${money.format(sale.total)}. Não foi possível atualizar a tela: ${refreshError.message}`)
       }
     } catch (err) {
       if (cartFormRef.current && Object.keys(serverFieldErrors(cartFormRef.current, err)).length) {

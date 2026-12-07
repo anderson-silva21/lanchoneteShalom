@@ -279,7 +279,7 @@ function seedSales(products, combo, userId) {
 
   createSale({
     payment_method: 'cartao',
-    notes: 'Venda ficticia em cartao',
+    notes: 'Venda ficticia em cartão',
     items: [
       { product_id: products.bolo.id, quantity: 2 },
       { product_id: products.chocolate.id, quantity: 1 }
@@ -313,13 +313,13 @@ async function main() {
     db.prepare("DELETE FROM app_settings WHERE key = 'dev_seed_version'").run();
   } else if (existingMarker?.value === seedVersion) {
     console.log(JSON.stringify({
-      message: 'Banco de desenvolvimento ja possui dados ficticios.',
+      message: 'Banco de desenvolvimento já possui dados ficticios.',
       dbPath,
       hint: 'Use npm run seed:dev -- --reset para recriar os dados.'
     }, null, 2));
     return;
   } else if (hasOperationalData(before)) {
-    console.error('O banco de desenvolvimento ja possui dados operacionais.');
+    console.error('O banco de desenvolvimento já possui dados operacionais.');
     console.error('Use npm run seed:dev -- --reset para limpar e recriar os dados ficticios.');
     process.exit(1);
   }

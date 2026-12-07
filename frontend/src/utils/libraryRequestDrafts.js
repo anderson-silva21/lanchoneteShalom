@@ -32,7 +32,7 @@ export function clearLibraryRequestDraft(drafts, reference) {
 
 export function formatLibraryCustomerContact(contact) {
   const digits = String(contact || '').replace(/\D/g, '')
-  if (!digits) return 'Contato nao informado'
+  if (!digits) return 'Contato não informado'
   if (digits.length === 13 && digits.startsWith('55')) {
     return `+55 ${digits.slice(2, 4)} ${digits.slice(4, 9)}-${digits.slice(9)}`
   }

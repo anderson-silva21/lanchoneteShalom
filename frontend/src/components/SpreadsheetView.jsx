@@ -39,7 +39,7 @@ function DeleteSaleModal({ sale, confirmation, deleting, onConfirmationChange, o
         <div className="flex items-start justify-between gap-3 border-b border-line/80 p-4 dark:border-shalom-gold/10">
           <div>
             <h2 id="delete-sale-title" className="font-display text-lg font-semibold text-shalom-wine dark:text-rose-100">Excluir venda #{sale.venda_id}</h2>
-            <p className="mission-muted mt-1 text-sm">A venda sera removida do faturamento e o estoque consumido sera estornado.</p>
+            <p className="mission-muted mt-1 text-sm">A venda será removida do faturamento e o estoque consumido será estornado.</p>
           </div>
           <button type="button" className="mission-btn border border-line/80 bg-white/70 p-2 dark:border-shalom-gold/10 dark:bg-white/10" onClick={onClose} aria-label="Fechar">
             <X size={18} />
@@ -67,7 +67,7 @@ function DeleteSaleModal({ sale, confirmation, deleting, onConfirmationChange, o
           </dl>
 
           <label className="block text-sm font-medium">
-            Confirmacao
+            Confirmação
             <FormControl unframed name="confirmation"
               className="mission-input mt-2 w-full px-3 py-2.5"
               value={confirmation}
@@ -101,7 +101,7 @@ function DeleteProductModal({ product, confirmation, deleting, onConfirmationCha
         <div className="flex items-start justify-between gap-3 border-b border-line/80 p-4 dark:border-shalom-gold/10">
           <div>
             <h2 id="delete-product-title" className="font-display text-lg font-semibold text-shalom-wine dark:text-rose-100">Excluir produto</h2>
-            <p className="mission-muted mt-1 text-sm">O produto sera inativado e o historico de vendas e movimentacoes sera preservado.</p>
+            <p className="mission-muted mt-1 text-sm">O produto será inativado e o histórico de vendas e movimentacoes será preservado.</p>
           </div>
           <button type="button" className="mission-btn border border-line/80 bg-white/70 p-2 dark:border-shalom-gold/10 dark:bg-white/10" onClick={onClose} aria-label="Fechar">
             <X size={18} />
@@ -115,7 +115,7 @@ function DeleteProductModal({ product, confirmation, deleting, onConfirmationCha
               <dd className="mt-1 font-semibold">{product.produto || '-'}</dd>
             </div>
             <div className="rounded-xl bg-shalom-mist/70 p-3 dark:bg-white/10">
-              <dt className="mission-muted">Codigo</dt>
+              <dt className="mission-muted">Código</dt>
               <dd className="mt-1 font-semibold">{product.codigo || '-'}</dd>
             </div>
             <div className="rounded-xl bg-shalom-mist/70 p-3 dark:bg-white/10">
@@ -129,7 +129,7 @@ function DeleteProductModal({ product, confirmation, deleting, onConfirmationCha
           </dl>
 
           <label className="block text-sm font-medium">
-            Confirmacao
+            Confirmação
             <FormControl unframed name="confirmation"
               className="mission-input mt-2 w-full px-3 py-2.5"
               value={confirmation}
@@ -417,7 +417,7 @@ export function SpreadsheetView({ refreshKey, onChanged, user }) {
         }
 
         if (!Object.keys(payload).length) {
-          setMessage('Nenhuma alteracao para salvar.')
+          setMessage('Nenhuma alteração para salvar.')
           return
         }
 
@@ -429,23 +429,23 @@ export function SpreadsheetView({ refreshKey, onChanged, user }) {
           return next
         })
         onChanged()
-        setMessage(shouldConfirmPayment ? 'Pagamento confirmado.' : 'Observacao atualizada.')
+        setMessage(shouldConfirmPayment ? 'Pagamento confirmado.' : 'Observação atualizada.')
         return
       }
 
       if (activeSheet === 'movimentacoes') {
         if (!canEditNotes) {
-          setMessage('Somente administradores e financeiro podem alterar observacoes.')
+          setMessage('Somente administradores e financeiro podem alterar observações.')
           return
         }
 
         const updated = await api.updateSheetMovement(row.id, { observacoes: row.observacoes ?? '' })
         setRows((current) => current.map((item) => item.id === updated.id ? updated : item))
-        setMessage('Observacao atualizada.')
+        setMessage('Observação atualizada.')
         return
       }
 
-      setMessage('Somente Produtos e Vendas permitem edicao rapida.')
+      setMessage('Somente Produtos e Vendas permitem edição rápida.')
     } catch (err) {
       reportFormError(validationForm, err)
       setMessage(err.message)
@@ -542,9 +542,9 @@ export function SpreadsheetView({ refreshKey, onChanged, user }) {
       return <div className="flex items-center gap-2"><button type="button" className="mission-btn border border-line/80 p-2 dark:border-shalom-gold/10" onClick={() => saveRow(row)} title="Salvar linha" aria-label="Salvar linha"><Save size={16} /></button>{detailsButton}{canDeleteProducts ? <button type="button" className="mission-btn border border-shalom-wine/35 p-2 text-shalom-wine dark:border-rose-200/20 dark:text-rose-100" onClick={() => openDeleteProduct(row)} title="Excluir produto" aria-label="Excluir produto"><Trash2 size={16} /></button> : null}</div>
     }
     if (activeSheet === 'vendas' && (canConfirmPayments || canDeleteSales)) {
-      return <div className="flex items-center gap-2">{canConfirmPayments && isPendingSale(row) ? <button type="button" className="mission-btn border border-line/80 p-2 disabled:opacity-45 dark:border-shalom-gold/10" onClick={() => saveRow(row)} title="Salvar venda" aria-label="Salvar venda" disabled={!canEditNotes && (row.status_pagamento !== 'pago' || row.pagamento === 'pagamento_pendente')}><Save size={16} /></button> : canEditNotes ? <button type="button" className="mission-btn border border-line/80 p-2 dark:border-shalom-gold/10" onClick={() => saveRow(row)} title="Salvar observacao" aria-label="Salvar observacao"><Save size={16} /></button> : null}{detailsButton}{canDeleteSales ? <button type="button" className="mission-btn border border-shalom-wine/35 p-2 text-shalom-wine dark:border-rose-200/20 dark:text-rose-100" onClick={() => openDeleteSale(row)} title="Excluir venda" aria-label="Excluir venda"><Trash2 size={16} /></button> : null}</div>
+      return <div className="flex items-center gap-2">{canConfirmPayments && isPendingSale(row) ? <button type="button" className="mission-btn border border-line/80 p-2 disabled:opacity-45 dark:border-shalom-gold/10" onClick={() => saveRow(row)} title="Salvar venda" aria-label="Salvar venda" disabled={!canEditNotes && (row.status_pagamento !== 'pago' || row.pagamento === 'pagamento_pendente')}><Save size={16} /></button> : canEditNotes ? <button type="button" className="mission-btn border border-line/80 p-2 dark:border-shalom-gold/10" onClick={() => saveRow(row)} title="Salvar observação" aria-label="Salvar observação"><Save size={16} /></button> : null}{detailsButton}{canDeleteSales ? <button type="button" className="mission-btn border border-shalom-wine/35 p-2 text-shalom-wine dark:border-rose-200/20 dark:text-rose-100" onClick={() => openDeleteSale(row)} title="Excluir venda" aria-label="Excluir venda"><Trash2 size={16} /></button> : null}</div>
     }
-    if (activeSheet === 'movimentacoes' && canEditNotes) return <div className="flex items-center gap-2"><button type="button" className="mission-btn border border-line/80 p-2 dark:border-shalom-gold/10" onClick={() => saveRow(row)} title="Salvar observacao" aria-label="Salvar observacao"><Save size={16} /></button>{detailsButton}</div>
+    if (activeSheet === 'movimentacoes' && canEditNotes) return <div className="flex items-center gap-2"><button type="button" className="mission-btn border border-line/80 p-2 dark:border-shalom-gold/10" onClick={() => saveRow(row)} title="Salvar observação" aria-label="Salvar observação"><Save size={16} /></button>{detailsButton}</div>
     return detailsButton
   }
 
@@ -680,7 +680,7 @@ export function SpreadsheetView({ refreshKey, onChanged, user }) {
               </label>
             ))}
           </div>
-        ) : <p className="mission-muted py-8 text-center text-sm">Esta aba nao possui filtros adicionais.</p>}
+        ) : <p className="mission-muted py-8 text-center text-sm">Está aba não possui filtros adicionais.</p>}
         <div className="flex flex-col gap-3 border-t border-line/80 pt-4 dark:border-shalom-gold/10 sm:flex-row sm:items-center sm:justify-between">
           <button type="button" className="mission-btn px-2 py-2 text-sm font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => setFilterDraft({})}>Limpar filtros</button>
           <div className="grid grid-cols-2 gap-2">
@@ -722,7 +722,7 @@ export function SpreadsheetView({ refreshKey, onChanged, user }) {
       <div className="w-full min-w-0 max-w-full">
         <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-[minmax(0,1fr)_auto] min-[360px]:items-center">
           <p className="mission-muted text-sm">{filteredRows.length} {filteredRows.length === 1 ? 'linha' : 'linhas'}</p>
-          <select className="mission-input w-full min-w-0 px-3 py-2 text-sm min-[360px]:w-fit" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}>{[25, 50, 100, 200].map((size) => <option key={size} value={size}>{size} por pagina</option>)}</select>
+          <select className="mission-input w-full min-w-0 px-3 py-2 text-sm min-[360px]:w-fit" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}>{[25, 50, 100, 200].map((size) => <option key={size} value={size}>{size} por página</option>)}</select>
         </div>
 
         {!isDesktop ? <div className="min-w-0 divide-y divide-line/80 border-y border-line/80 dark:divide-shalom-gold/10 dark:border-shalom-gold/10">
@@ -732,13 +732,13 @@ export function SpreadsheetView({ refreshKey, onChanged, user }) {
 
         {isDesktop ? <div className="overflow-x-auto border-y border-line/80 scrollbar-thin dark:border-shalom-gold/10">
           <table className="w-full min-w-[900px] table-auto border-separate border-spacing-0 text-left text-sm">
-            <thead className="bg-shalom-cream/95 dark:bg-shalom-deep/95"><tr>{desktopColumns.map((column) => <th key={column} className={`${desktopColumnClass(column)} whitespace-nowrap border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-shalom-blue/75 dark:border-shalom-gold/10 dark:text-shalom-gold/80`}>{columnLabel(column)}</th>)}{hasActionColumn() ? <th className="w-1 whitespace-nowrap border-b border-line px-3 py-2 text-xs font-semibold uppercase text-shalom-blue/75 dark:border-shalom-gold/10">Acoes</th> : null}</tr></thead>
+            <thead className="bg-shalom-cream/95 dark:bg-shalom-deep/95"><tr>{desktopColumns.map((column) => <th key={column} className={`${desktopColumnClass(column)} whitespace-nowrap border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-shalom-blue/75 dark:border-shalom-gold/10 dark:text-shalom-gold/80`}>{columnLabel(column)}</th>)}{hasActionColumn() ? <th className="w-1 whitespace-nowrap border-b border-line px-3 py-2 text-xs font-semibold uppercase text-shalom-blue/75 dark:border-shalom-gold/10">Ações</th> : null}</tr></thead>
             <tbody>{pagedRows.map((row, rowIndex) => <tr key={`${getRowId(row) || 'row'}-${rowIndex}`} className="transition-colors hover:bg-shalom-gold/10 dark:hover:bg-white/[0.07]">{desktopColumns.map((column) => <td key={column} className={`${desktopColumnClass(column)} max-w-72 whitespace-nowrap border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10`}>{renderEditableValue(row, column)}</td>)}{hasActionColumn() ? <td className="whitespace-nowrap border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10">{rowActions(row)}</td> : null}</tr>)}</tbody>
           </table>
           {!pagedRows.length ? <div className="px-4 py-8 text-center"><p className="font-medium">{query ? `Nenhum resultado para "${query}".` : 'Nenhum registro encontrado.'}</p>{query || filterCount ? <button type="button" className="mt-2 text-sm font-semibold text-shalom-blue underline underline-offset-2 dark:text-shalom-gold" onClick={clearSearchAndFilters}>Limpar filtros</button> : null}</div> : null}
         </div> : null}
 
-        <div className="mt-4 grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"><button type="button" className="mission-btn min-w-0 border border-line/80 px-2 py-2 text-sm font-semibold disabled:opacity-45 dark:border-shalom-gold/10" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Anterior</button><p className="mission-muted min-w-0 text-center text-xs sm:text-sm">Pagina {page} de {totalPages}</p><button type="button" className="mission-btn min-w-0 border border-line/80 px-2 py-2 text-sm font-semibold disabled:opacity-45 dark:border-shalom-gold/10" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Proxima</button></div>
+        <div className="mt-4 grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"><button type="button" className="mission-btn min-w-0 border border-line/80 px-2 py-2 text-sm font-semibold disabled:opacity-45 dark:border-shalom-gold/10" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Anterior</button><p className="mission-muted min-w-0 text-center text-xs sm:text-sm">Página {page} de {totalPages}</p><button type="button" className="mission-btn min-w-0 border border-line/80 px-2 py-2 text-sm font-semibold disabled:opacity-45 dark:border-shalom-gold/10" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Próxima</button></div>
       </div>
 
       {message ? <p className="min-w-0 break-words border-l-2 border-shalom-orange px-3 py-2 text-sm text-shalom-deep dark:border-shalom-gold dark:text-shalom-gold">{message}</p> : null}

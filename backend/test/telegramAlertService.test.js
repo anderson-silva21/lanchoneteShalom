@@ -20,7 +20,7 @@ test.after(() => {
   fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-test('configuracao do Telegram preserva chat_id quando o campo fica vazio', () => {
+test('configuração do Telegram preserva chat_id quando o campo fica vazio', () => {
   setAppSetting('telegram_chat_id', '-1001234567890');
 
   const status = updateTelegramAlertSettings({

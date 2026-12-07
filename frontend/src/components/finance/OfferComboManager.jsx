@@ -27,7 +27,7 @@ export function OfferComboManager() {
   useEffect(() => { loadData() }, [loadData])
 
   async function removeCombo(combo) {
-    if (!window.confirm(`Desativar "${combo.name}"? O historico de vendas sera preservado.`)) return
+    if (!window.confirm(`Desativar "${combo.name}"? O histórico de vendas será preservado.`)) return
     try {
       await api.deleteCombo(combo.id)
       await loadData()

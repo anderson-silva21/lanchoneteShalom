@@ -21,9 +21,9 @@ const permissionRows = [
 
 function getDisplayError(err) {
   const issue = err.payload?.issues?.[0]
-  if (issue?.path?.some((field) => field === 'role' || field === 'roles')) return 'Selecione pelo menos um perfil valido, sem duplicados.'
+  if (issue?.path?.some((field) => field === 'role' || field === 'roles')) return 'Selecione pelo menos um perfil válido, sem duplicados.'
   if (issue?.message) return issue.message
-  return err.message || 'Nao foi possivel completar a acao.'
+  return err.message || 'Não foi possível completar a acao.'
 }
 
 function formatBytes(value) {
@@ -144,7 +144,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
     setGeneratedPassword(null)
 
     if (!userDraft.name.trim() || !userDraft.username.trim()) {
-      setUserMessage('Informe nome e usuario para criar o acesso.')
+      setUserMessage('Informe nome e usuário para criar o acesso.')
       return
     }
 
@@ -163,8 +163,8 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
         username: result.user.username,
         password: result.temporary_password
       })
-      setUserMessage('Usuario criado.')
-      setMessage('Usuario criado.')
+      setUserMessage('Usuário criado.')
+      setMessage('Usuário criado.')
     } catch (err) {
       reportFormError(validationForm, err)
       const displayError = getDisplayError(err)
@@ -210,7 +210,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
       const result = await api.updateUserBrotherPermissions(editingUser.id, editingUser.brother_permissions)
       setUsers((current) => current.map((item) => item.id === result.user.id ? result.user : item))
       setEditingUser((current) => ({ ...current, brother_permissions: result.user.brother_permissions }))
-      setUserMessage(`Permissoes da Gestao de Irmaos de ${result.user.username} atualizadas.`)
+      setUserMessage(`Permissões da Gestão de Irmãos de ${result.user.username} atualizadas.`)
       loadAuditLogs()
       window.dispatchEvent(new Event('shalom:permissions-changed'))
     } catch (err) {
@@ -228,7 +228,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
       const result = await api.resetUserPassword(userId)
       setUsers((current) => current.map((item) => item.id === result.user.id ? result.user : item))
       setGeneratedPassword({
-        title: 'Senha temporaria resetada',
+        title: 'Senha temporária resetada',
         username: result.user.username,
         password: result.temporary_password
       })
@@ -241,14 +241,14 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
   }
 
   async function deleteUser(userToDelete) {
-    if (!window.confirm(`Excluir o usuario ${userToDelete.username}?`)) return
+    if (!window.confirm(`Excluir o usuário ${userToDelete.username}?`)) return
     setMessage('')
     setGeneratedPassword(null)
     setDeletingUserId(userToDelete.id)
     try {
       await api.deleteUser(userToDelete.id)
       setUsers((current) => current.filter((item) => item.id !== userToDelete.id))
-      setMessage(`Usuario ${userToDelete.username} excluido.`)
+      setMessage(`Usuário ${userToDelete.username} excluido.`)
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -262,7 +262,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
       await navigator.clipboard.writeText(generatedPassword.password)
       setMessage('Senha copiada.')
     } catch {
-      setMessage('Nao foi possivel copiar automaticamente.')
+      setMessage('Não foi possível copiar automaticamente.')
     }
   }
 
@@ -337,7 +337,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
       setTelegramStatus(nextStatus)
       setTelegramDraft((current) => ({ ...current, chat_id: '' }))
       loadAuditLogs()
-      setMessage('Configuracao Telegram salva.')
+      setMessage('Configuração Telegram salva.')
     } catch (err) {
       reportFormError(validationForm, err)
       setMessage(err.message)
@@ -400,7 +400,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
 
   const counts = status?.counts || {}
   const initialLoadEnabled = status?.setup_enabled ?? setupEnabled
-  const telegramLabel = telegramStatus?.enabled ? 'Ativo' : telegramStatus?.configured ? 'Desativado' : 'Nao configurado'
+  const telegramLabel = telegramStatus?.enabled ? 'Ativo' : telegramStatus?.configured ? 'Desativado' : 'Não configurado'
   const items = [
     { label: 'Perfis', value: profileLabels(user) || '-' },
     { label: 'Sessao', value: user?.username || '-' },
@@ -414,13 +414,13 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
   const systemSections = [
     { key: 'geral', label: 'Geral', description: 'Preferencias, carga inicial e alertas Telegram' },
     { key: 'backup', label: 'Backup', description: 'Criar, baixar, importar e restaurar backups' },
-    { key: 'usuarios', label: 'Usuarios e permissoes', description: 'Gerenciar acessos, senhas e perfis' },
-    { key: 'tecnico', label: 'Configuracoes tecnicas', description: 'Saude, auditoria e base de dados' }
+    { key: 'usuarios', label: 'Usuários e permissões', description: 'Gerenciar acessos, senhas e perfis' },
+    { key: 'tecnico', label: 'Configuracoes técnicas', description: 'Saude, auditoria e base de dados' }
   ]
 
   if (!activeSection || !systemSections.some((section) => section.key === activeSection)) {
     return (
-      <nav className="mx-auto w-full max-w-3xl divide-y divide-line/80 dark:divide-shalom-gold/10" aria-label="Secoes do sistema">
+      <nav className="mx-auto w-full max-w-3xl divide-y divide-line/80 dark:divide-shalom-gold/10" aria-label="Seções do sistema">
         {systemSections.map((section) => (
           <button
             key={section.key}
@@ -490,7 +490,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
               <dd className="font-semibold">{telegramStatus?.interval_minutes ? `${decimal.format(telegramStatus.interval_minutes)} min` : '-'}</dd>
             </div>
             <div>
-              <dt className="mission-muted">Ultimo envio</dt>
+              <dt className="mission-muted">Último envio</dt>
               <dd className="font-semibold">{formatDateTime(telegramStatus?.last_sent_at)}</dd>
             </div>
             <div className="col-span-2">
@@ -500,7 +500,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
           </dl>
           <div className="mt-3 grid gap-2">
             <label className="flex items-center justify-between gap-3 border-b border-line/70 py-3 text-sm font-medium dark:border-shalom-gold/10">
-              <span>Envio automatico</span>
+              <span>Envio automático</span>
               <FormControl unframed
                 type="checkbox"
                 className="h-4 w-4 accent-shalom-orange"
@@ -584,8 +584,8 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
       <section className="border-b border-line/80 pb-7 dark:border-shalom-gold/10">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-              <h2 className="font-display text-lg font-semibold">Usuarios ativos</h2>
-              <p className="mission-muted text-sm">{decimal.format(users.length)} usuarios com acesso</p>
+              <h2 className="font-display text-lg font-semibold">Usuários ativos</h2>
+              <p className="mission-muted text-sm">{decimal.format(users.length)} usuários com acesso</p>
           </div>
           {generatedPassword ? (
             <div className="rounded-xl border border-shalom-gold/35 bg-shalom-cream/70 p-3 text-sm text-shalom-deep dark:border-shalom-gold/15 dark:bg-white/10 dark:text-shalom-gold">
@@ -617,7 +617,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
             />
           </label>
           <label className="text-sm font-medium">
-            Usuario
+            Usuário
             <FormControl minLength={3} maxLength={40} pattern="(?:[a-z0-9._]|-){3,40}" data-pattern-message="Use de 3 a 40 letras minusculas, numeros, pontos, hifens ou sublinhados." unframed name="username"
               className="mission-input mt-1 w-full px-3 py-2"
               value={userDraft.username}
@@ -625,7 +625,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
               required
             />
           </label>
-          <RoleSelector roles={userDraft.roles} legend="Perfis do novo usuario" disabled={savingUser}
+          <RoleSelector roles={userDraft.roles} legend="Perfis do novo usuário" disabled={savingUser}
             onChange={(roles) => setUserDraft({ ...userDraft, roles })} />
           <button
             type="submit"
@@ -641,8 +641,8 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
             <RoleSelector roles={editingUser.roles} legend={`Perfis de ${editingUser.username}`} disabled={savingRoles}
               onChange={(roles) => setEditingUser({ ...editingUser, roles })} />
             <fieldset className="grid gap-2 border-t border-line/80 pt-3 dark:border-shalom-gold/10">
-              <legend className="px-1 text-sm font-semibold">Gestao de Irmaos</legend>
-              <p className="mission-muted text-xs">Permissoes individuais. Admin nao recebe acesso aos cadastros ou acompanhamentos automaticamente.</p>
+              <legend className="px-1 text-sm font-semibold">Gestão de Irmãos</legend>
+              <p className="mission-muted text-xs">Permissões individuais. Admin não recebe acesso aos cadastros ou acompanhamentos automaticamente.</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {brotherPermissionOptions.map(({ value, label }) => (
                   <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
@@ -653,7 +653,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
                 ))}
               </div>
               <button type="button" className="mission-btn mission-btn-primary min-h-11 justify-self-start px-4 py-2" disabled={savingBrotherPermissions} onClick={saveUserBrotherPermissions}>
-                {savingBrotherPermissions ? 'Salvando...' : 'Salvar permissoes da Gestao de Irmaos'}
+                {savingBrotherPermissions ? 'Salvando...' : 'Salvar permissões da Gestão de Irmãos'}
               </button>
             </fieldset>
             <div className="flex flex-wrap gap-2">
@@ -704,7 +704,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
                 </button>
               </div>
             </article>
-          )) : <p className="mission-muted py-4 text-sm">Nenhum usuario ativo.</p>}
+          )) : <p className="mission-muted py-4 text-sm">Nenhum usuário ativo.</p>}
         </div>
 
         <div className="mt-4 hidden xl:block">
@@ -712,10 +712,10 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
             <thead>
               <tr className="text-xs uppercase tracking-[0.12em] text-shalom-blue/70 dark:text-shalom-gold/80">
                 <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Nome</th>
-                <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Usuario</th>
+                <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Usuário</th>
                 <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Perfil</th>
                 <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Senha</th>
-                <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Acoes</th>
+                <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -745,7 +745,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
                         className="mission-btn inline-flex items-center justify-center gap-2 border border-shalom-wine/35 px-3 py-2 font-semibold text-shalom-wine hover:bg-shalom-wine/10 disabled:cursor-not-allowed disabled:opacity-55 dark:border-rose-200/20 dark:text-rose-100 dark:hover:bg-rose-400/10"
                         onClick={() => deleteUser(item)}
                         disabled={deletingUserId === item.id || resettingUserId === item.id || item.id === user?.id}
-                        title={item.id === user?.id ? 'Voce nao pode excluir seu proprio usuario' : 'Excluir usuario'}
+                        title={item.id === user?.id ? 'Voce não pode excluir seu próprio usuário' : 'Excluir usuário'}
                       >
                         <Trash2 size={16} />
                         {deletingUserId === item.id ? 'Excluindo...' : 'Excluir'}
@@ -757,7 +757,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
               {!users.length ? (
                 <tr>
                   <td className="border-b border-line/80 px-3 py-4 mission-muted dark:border-shalom-gold/10" colSpan={5}>
-                    Nenhum usuario ativo.
+                    Nenhum usuário ativo.
                   </td>
                 </tr>
               ) : null}
@@ -771,14 +771,14 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
       <section className="border-b border-line/80 pb-7 dark:border-shalom-gold/10">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-semibold">Ultimo backup</h2>
+            <h2 className="font-display text-lg font-semibold">Último backup</h2>
             <p className="mission-muted mt-1 text-sm">
               {health?.backup?.last_backup
-                ? `Ultimo backup em ${formatDateTime(health.backup.last_backup.created_at)} - ${formatBytes(health.backup.last_backup.size)}`
-                : 'Nenhum backup disponivel.'}
+                ? `Último backup em ${formatDateTime(health.backup.last_backup.created_at)} - ${formatBytes(health.backup.last_backup.size)}`
+                : 'Nenhum backup disponível.'}
             </p>
             <p className="mission-muted mt-1 text-xs">
-              Automatico a cada {decimal.format(health?.backup?.automatic_interval_hours || 24)}h, com retencao de {decimal.format(health?.backup?.automatic_retention || 14)} arquivos.
+              Automático a cada {decimal.format(health?.backup?.automatic_interval_hours || 24)}h, com retencao de {decimal.format(health?.backup?.automatic_retention || 14)} arquivos.
             </p>
           </div>
           <button
@@ -792,7 +792,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
         </div>
 
         <div className="mt-5">
-          <h3 className="text-sm font-semibold">Backups disponiveis</h3>
+          <h3 className="text-sm font-semibold">Backups disponíveis</h3>
           <div className="mt-2 divide-y divide-line/70 dark:divide-shalom-gold/10">
             {backups.length ? backups.map((backup) => (
               <div key={backup.file} className="flex min-w-0 items-center gap-3 py-3">
@@ -887,7 +887,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
       {activeSection === 'usuarios' ? (
       <section className="border-b border-line/80 pb-7 dark:border-shalom-gold/10">
         <div>
-          <h2 className="font-display text-lg font-semibold">Permissoes</h2>
+          <h2 className="font-display text-lg font-semibold">Permissões</h2>
           <div className="mt-3 divide-y divide-line/80 dark:divide-shalom-gold/10 xl:hidden">
             {permissionRows.map(([key, label, roles]) => (
               <article key={key} className="py-3">
@@ -959,7 +959,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h2 className="font-display text-lg font-semibold">Base de dados</h2>
-            <p className="mission-muted text-sm">Remove dados operacionais e mantem os usuarios de acesso.</p>
+            <p className="mission-muted text-sm">Remove dados operacionais e mantém os usuários de acesso.</p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center text-sm">
             <div className="border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10">
@@ -979,7 +979,7 @@ export function SettingsView({ user, setupEnabled = false, onSetupEnabledChange 
 
         <ValidatedForm className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]" onSubmit={resetOperationalData}>
           <label className="text-sm font-medium">
-            Confirmacao
+            Confirmação
             <FormControl unframed name="confirmation"
               className="mission-input mt-1 w-full px-3 py-2"
               value={confirmation}

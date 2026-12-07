@@ -418,7 +418,7 @@ SELECT
   category AS categoria,
   unit AS unidade,
   cost_price AS custo,
-  CASE WHEN is_donation = 1 THEN 'sim' ELSE 'nao' END AS doacao,
+  CASE WHEN is_donation = 1 THEN 'sim' ELSE 'não' END AS doação,
   sale_price AS preco,
   stock_quantity AS estoque,
   min_stock AS estoque_minimo,

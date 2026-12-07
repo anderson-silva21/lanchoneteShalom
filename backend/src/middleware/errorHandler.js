@@ -6,7 +6,7 @@ function getSqliteErrorResponse(error) {
   if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' && /products\.internal_code/.test(error.message)) {
     return {
       status: 409,
-      message: 'Codigo interno ja cadastrado.'
+      message: 'Código interno já cadastrado.'
     };
   }
 
@@ -24,7 +24,7 @@ function errorHandler(error, req, res, next) {
   const isJsonSyntaxError = error.type === 'entity.parse.failed';
   const status = isValidationError ? 400 : sqliteResponse.status || error.status || error.statusCode || 500;
   const payload = {
-    message: sqliteResponse.message || (isValidationError ? 'Dados invalidos.' : isJsonSyntaxError ? 'JSON invalido.' : (status === 500 ? 'Erro interno no servidor.' : error.message)),
+    message: sqliteResponse.message || (isValidationError ? 'Dados inválidos.' : isJsonSyntaxError ? 'JSON inválido.' : (status === 500 ? 'Erro interno no servidor.' : error.message)),
     requestId: req.id
   };
 

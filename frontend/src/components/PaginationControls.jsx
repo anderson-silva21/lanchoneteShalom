@@ -19,21 +19,21 @@ export function PaginationControls({ page, pageSize = 10, totalItems, itemLabel 
           className="mission-btn flex h-10 w-10 items-center justify-center border border-line/80 hover:bg-shalom-cream/70 disabled:cursor-not-allowed disabled:opacity-45 dark:border-shalom-gold/10 dark:hover:bg-white/10"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          aria-label="Pagina anterior"
-          title="Pagina anterior"
+          aria-label="Página anterior"
+          title="Página anterior"
         >
           <ChevronLeft size={17} aria-hidden="true" />
         </button>
         <span className="min-w-24 text-center font-semibold text-shalom-blue dark:text-shalom-gold">
-          Pagina {currentPage} de {totalPages}
+          Página {currentPage} de {totalPages}
         </span>
         <button
           type="button"
           className="mission-btn flex h-10 w-10 items-center justify-center border border-line/80 hover:bg-shalom-cream/70 disabled:cursor-not-allowed disabled:opacity-45 dark:border-shalom-gold/10 dark:hover:bg-white/10"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          aria-label="Proxima pagina"
-          title="Proxima pagina"
+          aria-label="Próxima página"
+          title="Próxima página"
         >
           <ChevronRight size={17} aria-hidden="true" />
         </button>

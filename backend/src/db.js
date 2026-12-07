@@ -378,6 +378,35 @@ function ensureBrothersSchema() {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_brothers_name_birth ON brothers(lower(full_name), birth_date) WHERE birth_date IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_brothers_name ON brothers(full_name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS idx_brothers_status ON brothers(status, full_name COLLATE NOCASE);
+    CREATE TABLE IF NOT EXISTS organizational_units (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      parent_unit_id INTEGER REFERENCES organizational_units(id) ON DELETE RESTRICT,
+      unit_type TEXT NOT NULL DEFAULT 'custom', name TEXT NOT NULL, description TEXT,
+      started_on TEXT,
+      active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_organizational_units_parent ON organizational_units(parent_unit_id,active,name COLLATE NOCASE);
+    CREATE TABLE IF NOT EXISTS organizational_unit_assignments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      unit_id INTEGER NOT NULL REFERENCES organizational_units(id) ON DELETE RESTRICT,
+      brother_id INTEGER NOT NULL REFERENCES brothers(id) ON DELETE RESTRICT,
+      function_title TEXT NOT NULL, is_primary INTEGER NOT NULL DEFAULT 0 CHECK (is_primary IN (0,1)),
+      started_on TEXT NOT NULL, ended_on TEXT, assigned_by INTEGER REFERENCES users(id),
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
+      CHECK (ended_on IS NULL OR ended_on >= started_on)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_org_unit_primary_current ON organizational_unit_assignments(unit_id) WHERE is_primary=1 AND ended_on IS NULL;
+    CREATE INDEX IF NOT EXISTS idx_org_unit_assignments_history ON organizational_unit_assignments(unit_id,started_on DESC,id DESC);
+    CREATE TABLE IF NOT EXISTS organizational_unit_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      unit_id INTEGER NOT NULL REFERENCES organizational_units(id) ON DELETE RESTRICT,
+      actor_user_id INTEGER REFERENCES users(id), action TEXT NOT NULL,
+      summary TEXT NOT NULL, details TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours'))
+    );
     CREATE TABLE IF NOT EXISTS prayer_groups (
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, description TEXT,
       responsible_brother_id INTEGER REFERENCES brothers(id), active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
@@ -394,6 +423,7 @@ function ensureBrothersSchema() {
     CREATE INDEX IF NOT EXISTS idx_brother_group_history ON brother_group_memberships(brother_id, started_on DESC);
     CREATE TABLE IF NOT EXISTS ministries (
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, description TEXT,
+      organizational_unit_id INTEGER REFERENCES organizational_units(id) ON DELETE RESTRICT,
       responsible_brother_id INTEGER REFERENCES brothers(id), active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
       created_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours'))
@@ -407,6 +437,15 @@ function ensureBrothersSchema() {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS idx_brother_ministry_current ON brother_ministry_memberships(brother_id, ministry_id) WHERE ended_on IS NULL;
     CREATE INDEX IF NOT EXISTS idx_brother_ministry_history ON brother_ministry_memberships(brother_id, started_on DESC);
+    CREATE TABLE IF NOT EXISTS ministry_responsibility_assignments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ministry_id INTEGER NOT NULL REFERENCES ministries(id) ON DELETE RESTRICT,
+      brother_id INTEGER NOT NULL REFERENCES brothers(id) ON DELETE RESTRICT,
+      started_on TEXT NOT NULL, ended_on TEXT, assigned_by INTEGER REFERENCES users(id),
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
+      CHECK (ended_on IS NULL OR ended_on >= started_on)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_ministry_responsible_current ON ministry_responsibility_assignments(ministry_id) WHERE ended_on IS NULL;
     CREATE TABLE IF NOT EXISTS brother_followups (
       id INTEGER PRIMARY KEY AUTOINCREMENT, brother_id INTEGER NOT NULL REFERENCES brothers(id) ON DELETE RESTRICT,
       occurred_on TEXT NOT NULL, responsible_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
@@ -478,6 +517,7 @@ function ensureBrothersSchema() {
       id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER NOT NULL REFERENCES community_events(id) ON DELETE CASCADE,
       event_date TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('scheduled','cancelled','completed')),
       title TEXT, description TEXT, start_time TEXT, end_time TEXT, location TEXT,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
       UNIQUE (event_id,event_date), CHECK (end_time IS NULL OR start_time IS NULL OR end_time > start_time)
     );
     CREATE TABLE IF NOT EXISTS community_event_participants (
@@ -485,27 +525,43 @@ function ensureBrothersSchema() {
       brother_id INTEGER NOT NULL REFERENCES brothers(id) ON DELETE RESTRICT,
       PRIMARY KEY (event_id,brother_id)
     );
+    CREATE TABLE IF NOT EXISTS calendar_feed_subscriptions (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT UNIQUE,
+      categories TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours')),
+      last_accessed_at TEXT,
+      revoked_at TEXT
+    );
     CREATE TABLE IF NOT EXISTS prayer_group_schedules (
       id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL REFERENCES prayer_groups(id) ON DELETE RESTRICT,
       day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), start_time TEXT NOT NULL, end_time TEXT NOT NULL,
       location TEXT, starts_on TEXT NOT NULL, ends_on TEXT, interval_weeks INTEGER NOT NULL DEFAULT 1 CHECK (interval_weeks BETWEEN 1 AND 52),
       active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)), created_by INTEGER REFERENCES users(id),
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')), updated_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
       CHECK (end_time > start_time), CHECK (ends_on IS NULL OR ends_on >= starts_on)
     );
     CREATE INDEX IF NOT EXISTS idx_prayer_group_schedule_current ON prayer_group_schedules(group_id, active, starts_on);
     CREATE TABLE IF NOT EXISTS prayer_group_occurrences (
       id INTEGER PRIMARY KEY AUTOINCREMENT, schedule_id INTEGER NOT NULL REFERENCES prayer_group_schedules(id) ON DELETE CASCADE,
       event_date TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('scheduled','cancelled','completed')),
-      start_time TEXT, end_time TEXT, location TEXT, UNIQUE (schedule_id,event_date),
+      start_time TEXT, end_time TEXT, location TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')), UNIQUE (schedule_id,event_date),
       CHECK (end_time IS NULL OR start_time IS NULL OR end_time > start_time)
     );
   `);
+  addColumnIfMissing('organizational_units', 'started_on', 'TEXT');
+  addColumnIfMissing('ministries', 'organizational_unit_id', 'INTEGER REFERENCES organizational_units(id) ON DELETE RESTRICT');
   addColumnIfMissing('brothers', 'photo_url', 'TEXT');
   addColumnIfMissing('brother_followups', 'start_time', 'TEXT');
   addColumnIfMissing('brother_followups', 'end_time', 'TEXT');
   addColumnIfMissing('brother_followups', 'location', 'TEXT');
   addColumnIfMissing('community_event_occurrences', 'moved_to_date', 'TEXT');
+  addColumnIfMissing('community_event_occurrences', 'updated_at', 'TEXT');
+  db.exec("UPDATE community_event_occurrences SET updated_at=COALESCE(updated_at,datetime('now','-3 hours'))");
   addColumnIfMissing('prayer_group_occurrences', 'moved_to_date', 'TEXT');
+  addColumnIfMissing('prayer_group_occurrences', 'updated_at', 'TEXT');
+  db.exec("UPDATE prayer_group_occurrences SET updated_at=COALESCE(updated_at,datetime('now','-3 hours'))");
   addColumnIfMissing('prayer_groups', 'service_id', 'INTEGER REFERENCES ministries(id) ON DELETE SET NULL');
   db.exec('UPDATE prayer_groups SET service_id = NULL WHERE service_id IS NOT NULL');
   addColumnIfMissing('prayer_groups', 'habitual_day_of_week', 'INTEGER');
@@ -513,6 +569,9 @@ function ensureBrothersSchema() {
   addColumnIfMissing('prayer_groups', 'location', 'TEXT');
   addColumnIfMissing('prayer_groups', 'starts_on', 'TEXT');
   addColumnIfMissing('prayer_group_schedules', 'group_profile_schedule', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing('prayer_group_schedules', 'created_at', 'TEXT');
+  addColumnIfMissing('prayer_group_schedules', 'updated_at', 'TEXT');
+  db.exec("UPDATE prayer_group_schedules SET created_at=COALESCE(created_at,datetime('now','-3 hours')),updated_at=COALESCE(updated_at,created_at,datetime('now','-3 hours'))");
   addColumnIfMissing('brother_ministry_memberships', 'structure_node_id', 'INTEGER REFERENCES ministry_structure_nodes(id) ON DELETE SET NULL');
   addColumnIfMissing('community_events', 'ministry_id', 'INTEGER REFERENCES ministries(id) ON DELETE SET NULL');
   addColumnIfMissing('community_events', 'group_id', 'INTEGER REFERENCES prayer_groups(id) ON DELETE SET NULL');

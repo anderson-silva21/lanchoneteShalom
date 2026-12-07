@@ -36,7 +36,7 @@ const paymentConfirmationSchema = z.object({
   payment_method: z.string().optional(),
   pagamento: z.string().optional()
 }).refine((payload) => payload.payment_method || payload.pagamento, {
-  message: 'Escolha o metodo de pagamento.'
+  message: 'Escolha o método de pagamento.'
 });
 
 const closingSchema = z.object({
@@ -158,7 +158,7 @@ router.get('/', (req, res) => {
 
 router.get('/:id', (req, res) => {
   const sale = getSaleById(req.params.id);
-  if (!sale) return res.status(404).json({ message: 'Venda nao encontrada.' });
+  if (!sale) return res.status(404).json({ message: 'Venda não encontrada.' });
   return res.json(sale);
 });
 
@@ -195,7 +195,7 @@ router.patch('/:id/items/:itemId/cost', requireRole('admin', 'finance'), (req, r
       action: 'sales.item_cost.update',
       entityType: 'sale_item',
       entityId: result.item_id,
-      summary: `Custo historico corrigido: venda #${req.params.id}`,
+      summary: `Custo histórico corrigido: venda #${req.params.id}`,
       metadata: {
         sale_id: Number(req.params.id),
         item_id: result.item_id,

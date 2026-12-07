@@ -30,7 +30,7 @@ const emptyProduct = {
 }
 
 const tabs = [
-  { key: 'overview', label: 'Visao geral' },
+  { key: 'overview', label: 'Visão geral' },
   { key: 'requests', label: 'Atendimentos' },
   { key: 'products', label: 'Catalogo' },
   { key: 'inventory', label: 'Estoque' },
@@ -92,7 +92,7 @@ function periodToRange(period, customRange = {}) {
 function variationText(value) {
   if (value === null || value === undefined) return ''
   const prefix = Number(value) >= 0 ? '+' : ''
-  return `${prefix}${decimal.format(value)}% vs. periodo anterior`
+  return `${prefix}${decimal.format(value)}% vs. período anterior`
 }
 
 function LibraryMetric({ label, value, detail }) {
@@ -118,8 +118,8 @@ const libraryPaymentMethods = [
   { value: 'manual', label: 'Manual', installments: false },
   { value: 'dinheiro', label: 'Dinheiro', installments: false },
   { value: 'pix', label: 'PIX', installments: false },
-  { value: 'cartao_credito', label: 'Cartao de credito', installments: true },
-  { value: 'cartao_debito', label: 'Cartao de debito', installments: false }
+  { value: 'cartao_credito', label: 'Cartão de crédito', installments: true },
+  { value: 'cartao_debito', label: 'Cartão de débito', installments: false }
 ]
 
 function allowsInstallments(paymentMethod) {
@@ -419,13 +419,13 @@ export function LibraryManager({ user }) {
 
   async function exportSpreadsheet(format) {
     setExporting(true)
-    setMessage('Gerando relatorio...')
+    setMessage('Gerando relatório...')
     try {
       const activeFilters = spreadsheetSection === 'stock'
         ? { ...stockSpreadsheetFilters, section: 'stock' }
         : spreadsheetFilters
       await api.downloadLibrarySpreadsheet(activeFilters, format)
-      setMessage('Relatorio gerado.')
+      setMessage('Relatório gerado.')
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -635,7 +635,7 @@ export function LibraryManager({ user }) {
     }
     const exceededItem = saleDraft.items.find((item) => item.quantity > item.stockLimit)
     if (exceededItem) {
-      setMessage(`${exceededItem.name} passou do estoque disponivel (${exceededItem.stockLimit}).`)
+      setMessage(`${exceededItem.name} passou do estoque disponível (${exceededItem.stockLimit}).`)
       return
     }
     const usesReceivablePlan = ['pix', 'dinheiro'].includes(saleDraft.payment_method) && saleDraft.payment_mode === 'installments'
@@ -732,12 +732,12 @@ export function LibraryManager({ user }) {
   }
 
   async function cancelCurrentInstallmentPlan() {
-    if (!installmentPlan || !window.confirm('Cancelar as parcelas pendentes deste plano? O historico pago sera preservado.')) return
+    if (!installmentPlan || !window.confirm('Cancelar as parcelas pendentes deste plano? O histórico pago será preservado.')) return
     setSaving(true)
     setMessage('')
     try {
       setInstallmentPlan(await api.cancelLibraryInstallmentPlan(installmentPlan.id))
-      setMessage('Parcelamento cancelado. O historico foi preservado.')
+      setMessage('Parcelamento cancelado. O histórico foi preservado.')
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -782,8 +782,8 @@ export function LibraryManager({ user }) {
     if (!hasRole(user, 'admin')) return
     const hasHistory = seller.archived || Number(seller.operational_history_count || 0) > 0
     const confirmation = hasHistory
-      ? 'Remover vendedor?\n\nEste vendedor possui historico de atendimentos ou vendas. Ele sera arquivado e deixara de receber novos clientes, mas seus registros historicos serao preservados.'
-      : 'Remover vendedor permanentemente?\n\nEste vendedor nao possui historico operacional conhecido. A remocao apagara o cadastro.'
+      ? 'Remover vendedor?\n\nEste vendedor possui histórico de atendimentos ou vendas. Ele será arquivado e deixara de receber novos clientes, mas seus registros historicos serao preservados.'
+      : 'Remover vendedor permanentemente?\n\nEste vendedor não possui histórico operacional conhecido. A remoção apagara o cadastro.'
     if (!window.confirm(confirmation)) return
 
     setSaving(true)
@@ -891,8 +891,8 @@ export function LibraryManager({ user }) {
           <section className="border-b border-line/80 pb-5 dark:border-shalom-gold/10">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h3 className="font-display text-lg font-semibold">Periodo de analise</h3>
-                <p className="mission-muted text-sm">Metricas financeiras consideram vendas da Livraria no periodo selecionado.</p>
+                <h3 className="font-display text-lg font-semibold">Período de análise</h3>
+                <p className="mission-muted text-sm">Metricas financeiras consideram vendas da Livraria no período selecionado.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-[180px_160px_160px]">
                 <select className="mission-input px-3 py-2" value={dashboardPeriod} onChange={(event) => setDashboardPeriod(event.target.value)}>
@@ -911,12 +911,12 @@ export function LibraryManager({ user }) {
           </section>
 
           <section className="grid grid-cols-1 gap-x-4 gap-y-5 min-[350px]:grid-cols-2 lg:grid-cols-4 lg:gap-x-6">
-            <LibraryMetric label="Receita" value={money.format(dashboard?.revenue || 0)} detail={variationText(dashboard?.comparisons?.revenue) || 'Periodo atual'} />
+            <LibraryMetric label="Receita" value={money.format(dashboard?.revenue || 0)} detail={variationText(dashboard?.comparisons?.revenue) || 'Período atual'} />
             <LibraryMetric label="Lucro bruto" value={money.format(dashboard?.gross_profit || 0)} detail={variationText(dashboard?.comparisons?.gross_profit) || `${money.format(dashboard?.cost || 0)} de custo`} />
             <LibraryMetric label="Margem bruta" value={`${decimal.format(dashboard?.margin || 0)}%`} detail="Lucro / receita" />
             <LibraryMetric label="Ticket medio" value={money.format(dashboard?.average_ticket || 0)} detail={variationText(dashboard?.comparisons?.average_ticket) || `${decimal.format(dashboard?.sales_count || 0)} vendas`} />
-            <LibraryMetric label="Vendas" value={decimal.format(dashboard?.sales_count || 0)} detail={variationText(dashboard?.comparisons?.sales_count) || 'Vendas validas'} />
-            <LibraryMetric label="Itens vendidos" value={decimal.format(dashboard?.items_sold || 0)} detail={variationText(dashboard?.comparisons?.items_sold) || 'Unidades no periodo'} />
+            <LibraryMetric label="Vendas" value={decimal.format(dashboard?.sales_count || 0)} detail={variationText(dashboard?.comparisons?.sales_count) || 'Vendas válidas'} />
+            <LibraryMetric label="Itens vendidos" value={decimal.format(dashboard?.items_sold || 0)} detail={variationText(dashboard?.comparisons?.items_sold) || 'Unidades no período'} />
             <LibraryMetric label="Produtos ativos" value={decimal.format(dashboard?.active_products_count || 0)} detail={`${decimal.format(dashboard?.published_count || 0)} publicados`} />
             <LibraryMetric label="Unidades em estoque" value={decimal.format(dashboard?.units_in_stock || 0)} detail={`${money.format(dashboard?.inventory_value || 0)} em custo`} />
           </section>
@@ -939,7 +939,7 @@ export function LibraryManager({ user }) {
                     </ComposedChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="mission-muted flex h-full items-center justify-center border-y border-line/70 text-center text-sm dark:border-shalom-gold/10">Nenhuma venda encontrada neste periodo.</div>
+                  <div className="mission-muted flex h-full items-center justify-center border-y border-line/70 text-center text-sm dark:border-shalom-gold/10">Nenhuma venda encontrada neste período.</div>
                 )}
               </div>
             </div>
@@ -975,7 +975,7 @@ export function LibraryManager({ user }) {
                     <p className="mission-muted">{money.format(item.revenue)} / lucro {money.format(item.profit)}</p>
                   </div>
                 ))}
-                {!dashboard?.top_products?.length ? <p className="mission-muted py-4 text-sm">Nenhum produto vendido no periodo.</p> : null}
+                {!dashboard?.top_products?.length ? <p className="mission-muted py-4 text-sm">Nenhum produto vendido no período.</p> : null}
               </div>
             </div>
             <div className="min-w-0 xl:px-6">
@@ -987,7 +987,7 @@ export function LibraryManager({ user }) {
                     <p className="mission-muted">{decimal.format(item.quantity_sold)} itens / lucro {money.format(item.profit)}</p>
                   </div>
                 ))}
-                {!dashboard?.top_revenue_products?.length ? <p className="mission-muted py-4 text-sm">Nenhuma receita no periodo.</p> : null}
+                {!dashboard?.top_revenue_products?.length ? <p className="mission-muted py-4 text-sm">Nenhuma receita no período.</p> : null}
               </div>
             </div>
             <div className="min-w-0 xl:pl-6">
@@ -999,7 +999,7 @@ export function LibraryManager({ user }) {
                     <p className="mission-muted">{decimal.format(item.sales_count)} vendas / {decimal.format(item.items_sold)} itens / ticket {money.format(item.average_ticket)}</p>
                   </div>
                 ))}
-                {!dashboard?.seller_performance?.length ? <p className="mission-muted py-4 text-sm">Nenhuma venda por vendedor no periodo.</p> : null}
+                {!dashboard?.seller_performance?.length ? <p className="mission-muted py-4 text-sm">Nenhuma venda por vendedor no período.</p> : null}
               </div>
             </div>
           </section>
@@ -1033,7 +1033,7 @@ export function LibraryManager({ user }) {
                         {request.has_availability_changes ? <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">Revisar disponibilidade</span> : null}
                       </div>
                       <div className="mission-muted mt-2 grid gap-2 text-sm sm:grid-cols-2">
-                        <span className="min-w-0 break-words"><strong className="text-shalom-deep dark:text-white">Cliente:</strong> {request.customer_name || 'Cliente nao informado'}</span>
+                        <span className="min-w-0 break-words"><strong className="text-shalom-deep dark:text-white">Cliente:</strong> {request.customer_name || 'Cliente não informado'}</span>
                         <span className="flex min-w-0 items-center gap-2 break-words">
                           <strong className="text-shalom-deep dark:text-white">Contato:</strong> {formatLibraryCustomerContact(request.customer_contact)}
                           {request.customer_contact ? (
@@ -1091,7 +1091,7 @@ export function LibraryManager({ user }) {
             </div>
           </div>
           <aside className="min-w-0 border-t border-line/80 pt-5 dark:border-shalom-gold/10 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
-            <h3 className="font-display text-lg font-semibold">Monitoramento rapido</h3>
+            <h3 className="font-display text-lg font-semibold">Monitoramento rápido</h3>
             <p className="mission-muted mt-1 text-sm">{monitoring.unassigned_pending || 0} carrinho(s) sem vendedor.</p>
             <div className="mt-3 divide-y divide-line/70 dark:divide-shalom-gold/10">
               {monitoring.sellers?.map((seller) => (
@@ -1135,7 +1135,7 @@ export function LibraryManager({ user }) {
             <select className="mission-input w-full px-3 py-2" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} aria-label="Filtrar produtos por status">
               <option value="">Ativos</option>
               <option value="published">Publicados</option>
-              <option value="draft">Nao publicados</option>
+              <option value="draft">Não publicados</option>
               <option value="inactive">Inativos</option>
             </select>
           </div>
@@ -1168,8 +1168,8 @@ export function LibraryManager({ user }) {
                   <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Categoria</th>
                   <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Preco</th>
                   <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Estoque</th>
-                  <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Publico</th>
-                  <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Acoes</th>
+                  <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Público</th>
+                  <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -1185,7 +1185,7 @@ export function LibraryManager({ user }) {
                         <button type="button" className="mission-btn inline-flex h-9 w-9 items-center justify-center text-shalom-blue disabled:opacity-55 dark:text-shalom-gold" onClick={() => openProduct(product)} disabled={saving} title={writable ? 'Editar produto' : 'Ver produto'} aria-label={writable ? 'Editar produto' : 'Ver produto'}>
                           <Pencil size={16} />
                         </button>
-                        <button type="button" className="mission-btn inline-flex h-9 w-9 items-center justify-center text-shalom-blue disabled:opacity-55 dark:text-shalom-gold" onClick={() => togglePublication(product)} disabled={!writable || saving} title={product.published ? 'Retirar do catalogo publico' : 'Publicar no catalogo'} aria-label={product.published ? 'Retirar do catalogo publico' : 'Publicar no catalogo'}>
+                        <button type="button" className="mission-btn inline-flex h-9 w-9 items-center justify-center text-shalom-blue disabled:opacity-55 dark:text-shalom-gold" onClick={() => togglePublication(product)} disabled={!writable || saving} title={product.published ? 'Retirar do catalogo público' : 'Publicar no catalogo'} aria-label={product.published ? 'Retirar do catalogo público' : 'Publicar no catalogo'}>
                           <Eye size={16} />
                         </button>
                       </div>
@@ -1214,7 +1214,7 @@ export function LibraryManager({ user }) {
                 <FormControl minLength={2} unframed name="name" className="mission-input mt-1 w-full px-3 py-2.5" value={categoryDraft.name} onChange={(event) => setCategoryDraft({ ...categoryDraft, name: event.target.value })} disabled={!writable} required autoFocus />
               </label>
               <label className="text-sm font-medium">
-                Descricao
+                Descrição
                 <FormControl unframed as="textarea" name="description" className="mission-input mt-1 w-full px-3 py-2.5" value={categoryDraft.description} onChange={(event) => setCategoryDraft({ ...categoryDraft, description: event.target.value })} disabled={!writable} rows={4} />
               </label>
             </div>
@@ -1249,7 +1249,7 @@ export function LibraryManager({ user }) {
                 </FormControl>
               </label>
               <label className="text-sm font-medium sm:col-span-2">
-                Descricao publica
+                Descrição pública
                 <FormControl unframed as="textarea" name="description" className="mission-input mt-1 w-full px-3 py-2.5" value={productDraft.description} onChange={(event) => setProductDraft({ ...productDraft, description: event.target.value })} disabled={!writable} rows={4} />
               </label>
               <label className="text-sm font-medium">
@@ -1265,7 +1265,7 @@ export function LibraryManager({ user }) {
                 <FormControl unframed name="stock_quantity" type="number" min="0" step="0.001" className="mission-input mt-1 w-full px-3 py-2.5" value={productDraft.stock_quantity} onChange={(event) => setProductDraft({ ...productDraft, stock_quantity: event.target.value })} disabled={!writable} />
               </label>
               <label className="text-sm font-medium">
-                Estoque minimo
+                Estoque mínimo
                 <FormControl unframed name="min_stock" type="number" min="0" step="0.001" className="mission-input mt-1 w-full px-3 py-2.5" value={productDraft.min_stock} onChange={(event) => setProductDraft({ ...productDraft, min_stock: event.target.value })} disabled={!writable} />
               </label>
               <ImageUploadField currentImageUrl={productDraft.image_removed ? '' : productDraft.image_url} selectedFile={productDraft.image_file} disabled={!writable} uploading={saving} onSelect={(file) => setProductDraft({ ...productDraft, image_file: file, image_removed: false })} onRemove={() => setProductDraft({ ...productDraft, image_file: null, image_url: '', image_removed: true })} />
@@ -1311,7 +1311,7 @@ export function LibraryManager({ user }) {
             </button>
           </ValidatedForm>
           <div className="min-w-0 border-t border-line/80 pt-5 dark:border-shalom-gold/10 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
-            <h3 className="font-display text-lg font-semibold">Historico de estoque</h3>
+            <h3 className="font-display text-lg font-semibold">Histórico de estoque</h3>
             <div className="mt-3">
               {movements.map((movement) => (
                 <article key={movement.id} className="border-b border-line/70 py-3 text-sm dark:border-shalom-gold/10">
@@ -1340,7 +1340,7 @@ export function LibraryManager({ user }) {
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div><h2 className="font-display text-xl font-semibold lg:text-2xl">Vender</h2><p className="mission-muted mt-1 hidden text-sm lg:block">Selecione os produtos da Livraria</p></div>
                   <div className="flex items-center gap-1">
-                    {!cashierOnly ? <button type="button" className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => navigate('/gestao-livraria/vender/historico')}><History size={18} aria-hidden="true" /><span className="hidden sm:inline">Historico</span></button> : null}
+                    {!cashierOnly ? <button type="button" className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => navigate('/gestao-livraria/vender/historico')}><History size={18} aria-hidden="true" /><span className="hidden sm:inline">Histórico</span></button> : null}
                     <button type="button" className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => navigate('/gestao-livraria/vender/cliente')}><UserRound size={18} aria-hidden="true" /> Cliente</button>
                   </div>
                 </div>
@@ -1354,12 +1354,12 @@ export function LibraryManager({ user }) {
                 </div>
               </div>
               {message ? <p className="my-3 border-l-2 border-shalom-orange px-3 py-1 text-sm" role="status">{message}</p> : null}
-              {!writable ? <p className="mission-muted py-4 text-sm">Seu perfil permite consultar, mas nao registrar vendas.</p> : null}
+              {!writable ? <p className="mission-muted py-4 text-sm">Seu perfil permite consultar, mas não registrar vendas.</p> : null}
               {visibleSaleProducts.length ? (
                 <div className="pos-product-grid grid border-l border-t border-line/70 dark:border-shalom-gold/10">
                   {visibleSaleProducts.map((product) => <LibrarySaleProductCard key={product.id} product={product} quantity={saleQuantities.get(`product-${product.id}`) || 0} writable={writable} onAdd={addSaleProduct} onChangeQuantity={changeSaleQuantity} />)}
                 </div>
-              ) : <p className="mission-muted py-12 text-center">{saleQuery ? `Nenhum produto encontrado para "${saleQuery}".` : 'Nenhum produto disponivel.'}</p>}
+              ) : <p className="mission-muted py-12 text-center">{saleQuery ? `Nenhum produto encontrado para "${saleQuery}".` : 'Nenhum produto disponível.'}</p>}
               {saleItemCount > 0 ? <div className="pos-action-bar fixed inset-x-3 z-30 md:sticky md:inset-x-auto md:bottom-4 md:mt-5 lg:static lg:inset-auto lg:mt-auto lg:pt-6"><button type="button" className="mission-btn mission-btn-primary mx-auto flex min-h-14 w-full max-w-2xl items-center gap-3 px-4 py-3 font-semibold shadow-blue lg:max-w-none lg:px-6" onClick={() => navigate('/gestao-livraria/vender/carrinho')}><span>{saleItemCount} {saleItemCount === 1 ? 'item' : 'itens'}</span><span className="ml-auto">{money.format(saleTotal)}</span><span className="hidden text-sm lg:inline">Ver carrinho</span><ChevronRight size={20} /></button></div> : null}
             </div>
           ) : null}
@@ -1395,9 +1395,9 @@ export function LibraryManager({ user }) {
               <div className="grid gap-4">
                 <label className="text-sm font-medium">Forma de pagamento<select className="mission-input mt-1 h-11 w-full px-3" value={saleDraft.payment_method} onChange={(event) => setSaleDraft({ ...saleDraft, payment_method: event.target.value, payment_mode: ['pix', 'dinheiro'].includes(event.target.value) ? saleDraft.payment_mode : 'full', payment_installments: allowsInstallments(event.target.value) ? saleDraft.payment_installments : 1 })} disabled={!writable}>{libraryPaymentMethods.map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}</select></label>
                 {['pix', 'dinheiro'].includes(saleDraft.payment_method) ? <fieldset><legend className="text-sm font-medium">Pagamento</legend><div className="mt-2 grid grid-cols-2 border-y border-line/80 dark:border-shalom-gold/10"><label className="flex min-h-11 items-center gap-2 py-2 text-sm"><input type="radio" name="library-payment-mode" value="full" checked={saleDraft.payment_mode === 'full'} onChange={(event) => setSaleDraft({ ...saleDraft, payment_mode: event.target.value })} /> A vista</label><label className="flex min-h-11 items-center gap-2 py-2 text-sm"><input type="radio" name="library-payment-mode" value="installments" checked={saleDraft.payment_mode === 'installments'} onChange={(event) => setSaleDraft({ ...saleDraft, payment_mode: event.target.value })} /> Parcelado</label></div></fieldset> : null}
-                {['pix', 'dinheiro'].includes(saleDraft.payment_method) && saleDraft.payment_mode === 'installments' ? <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Numero de parcelas<input type="number" min="2" max="24" step="1" className="mission-input mt-1 h-11 w-full px-3" value={saleDraft.receivable_installments} onChange={(event) => setSaleDraft({ ...saleDraft, receivable_installments: event.target.value })} disabled={!writable} /><span className="mission-muted mt-1 block text-xs">{installmentPreview(saleTotal, saleDraft.receivable_installments)}</span></label><label className="text-sm font-medium">Primeiro vencimento<input type="date" className="mission-input mt-1 h-11 w-full px-3" value={saleDraft.first_due_date} onChange={(event) => setSaleDraft({ ...saleDraft, first_due_date: event.target.value })} disabled={!writable} /></label><label className="flex min-h-11 items-center justify-between border-y border-line/80 py-2 text-sm font-medium sm:col-span-2 dark:border-shalom-gold/10"><span>Primeira parcela paga agora</span><input type="checkbox" className="h-5 w-5 accent-shalom-blue" checked={saleDraft.first_installment_paid} onChange={(event) => setSaleDraft({ ...saleDraft, first_installment_paid: event.target.checked })} disabled={!writable} /></label><p className="mission-muted text-xs sm:col-span-2">Parcelamento interno mensal. Cliente e contato sao obrigatorios.</p></div> : null}
+                {['pix', 'dinheiro'].includes(saleDraft.payment_method) && saleDraft.payment_mode === 'installments' ? <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Número de parcelas<input type="number" min="2" max="24" step="1" className="mission-input mt-1 h-11 w-full px-3" value={saleDraft.receivable_installments} onChange={(event) => setSaleDraft({ ...saleDraft, receivable_installments: event.target.value })} disabled={!writable} /><span className="mission-muted mt-1 block text-xs">{installmentPreview(saleTotal, saleDraft.receivable_installments)}</span></label><label className="text-sm font-medium">Primeiro vencimento<input type="date" className="mission-input mt-1 h-11 w-full px-3" value={saleDraft.first_due_date} onChange={(event) => setSaleDraft({ ...saleDraft, first_due_date: event.target.value })} disabled={!writable} /></label><label className="flex min-h-11 items-center justify-between border-y border-line/80 py-2 text-sm font-medium sm:col-span-2 dark:border-shalom-gold/10"><span>Primeira parcela paga agora</span><input type="checkbox" className="h-5 w-5 accent-shalom-blue" checked={saleDraft.first_installment_paid} onChange={(event) => setSaleDraft({ ...saleDraft, first_installment_paid: event.target.checked })} disabled={!writable} /></label><p className="mission-muted text-xs sm:col-span-2">Parcelamento interno mensal. Cliente e contato são obrigatorios.</p></div> : null}
                 {allowsInstallments(saleDraft.payment_method) ? <label className="text-sm font-medium">Parcelas<input type="number" min="1" max="24" step="1" className="mission-input mt-1 h-11 w-full px-3" value={saleDraft.payment_installments} onChange={(event) => setSaleDraft({ ...saleDraft, payment_installments: event.target.value })} disabled={!writable} />{Number(saleDraft.payment_installments) > 1 ? <span className="mission-muted mt-1 block text-xs">{installmentPreview(saleTotal, saleDraft.payment_installments)}</span> : null}</label> : null}
-                <label className="text-sm font-medium">Observacoes<textarea className="mission-input mt-1 min-h-24 w-full px-3 py-2" value={saleDraft.notes} onChange={(event) => setSaleDraft({ ...saleDraft, notes: event.target.value })} disabled={!writable} /></label>
+                <label className="text-sm font-medium">Observações<textarea className="mission-input mt-1 min-h-24 w-full px-3 py-2" value={saleDraft.notes} onChange={(event) => setSaleDraft({ ...saleDraft, notes: event.target.value })} disabled={!writable} /></label>
                 {message ? <p className="border-l-2 border-shalom-wine px-3 py-1 text-sm text-shalom-wine dark:text-rose-200" role="alert">{message}</p> : null}
               </div>
               <div className="pos-action-bar fixed inset-x-3 z-30 md:sticky md:inset-x-auto md:bottom-4 md:mt-6"><button type="button" className="mission-btn mission-btn-primary mx-auto flex min-h-14 w-full max-w-2xl items-center justify-center px-4 py-3 font-semibold" onClick={confirmSale} disabled={!writable || saving || !saleDraft.items.length}>{saving ? 'Finalizando...' : 'Finalizar venda'}</button></div>
@@ -1405,7 +1405,7 @@ export function LibraryManager({ user }) {
           ) : null}
 
           {saleStage === 'concluida' ? (
-            <div className="mx-auto max-w-xl py-8 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200"><Save size={25} /></div><h2 className="mt-4 font-display text-2xl font-semibold">Venda concluida</h2>{completedSale ? <><p className="mt-4 font-display text-3xl text-shalom-blue dark:text-shalom-gold">{money.format(completedSale.total)}</p><p className="mission-muted mt-1 text-sm">Venda #{completedSale.id} - {completedSale.payment_method}</p></> : <p className="mission-muted mt-3">A venda foi registrada.</p>}<div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row"><button type="button" className="mission-btn mission-btn-primary px-5 py-3 font-semibold" onClick={startNewLibrarySale}>Nova venda</button>{!cashierOnly ? <button type="button" className="mission-btn px-5 py-3 font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => navigate('/gestao-livraria/vender/historico')}>Ver historico</button> : null}</div></div>
+            <div className="mx-auto max-w-xl py-8 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200"><Save size={25} /></div><h2 className="mt-4 font-display text-2xl font-semibold">Venda concluída</h2>{completedSale ? <><p className="mt-4 font-display text-3xl text-shalom-blue dark:text-shalom-gold">{money.format(completedSale.total)}</p><p className="mission-muted mt-1 text-sm">Venda #{completedSale.id} - {completedSale.payment_method}</p></> : <p className="mission-muted mt-3">A venda foi registrada.</p>}<div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row"><button type="button" className="mission-btn mission-btn-primary px-5 py-3 font-semibold" onClick={startNewLibrarySale}>Nova venda</button>{!cashierOnly ? <button type="button" className="mission-btn px-5 py-3 font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => navigate('/gestao-livraria/vender/historico')}>Ver histórico</button> : null}</div></div>
           ) : null}
 
           {saleStage === 'historico' ? (
@@ -1420,14 +1420,14 @@ export function LibraryManager({ user }) {
             <div className="flex items-end justify-between gap-3"><div><h2 className="font-display text-xl font-semibold">Parcelas de clientes</h2><p className="mission-muted mt-1 text-sm">Recebimentos internos de vendas da Livraria.</p></div></div>
             <label className="relative mt-4 block max-w-2xl"><span className="sr-only">Buscar cliente, contato ou venda</span><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 mission-muted" size={18} /><input type="search" className="mission-input h-11 w-full pl-10 pr-3" value={installmentFilters.q} onChange={(event) => setInstallmentFilters((current) => ({ ...current, q: event.target.value }))} placeholder="Buscar cliente, contato ou venda" /></label>
             <div className="scrollbar-hidden mt-3 flex gap-5 overflow-x-auto border-b border-line/80 dark:border-shalom-gold/10" role="tablist" aria-label="Status das parcelas">{[['', 'Todos'], ['unpaid', 'Pendentes'], ['partially_paid', 'Parciais'], ['overdue', 'Vencidos'], ['paid', 'Pagos']].map(([value, label]) => <button key={label} type="button" role="tab" aria-selected={installmentFilters.status === value} className={`section-text-tab shrink-0 ${installmentFilters.status === value ? 'section-text-tab-active' : ''}`} onClick={() => setInstallmentFilters((current) => ({ ...current, status: value }))}>{label}</button>)}</div>
-            <div className="mt-3 divide-y divide-line/80 dark:divide-shalom-gold/10 xl:hidden">{installmentPlans.map((plan) => <button key={plan.id} type="button" className="flex w-full min-w-0 items-center gap-3 py-4 text-left" onClick={() => navigate(`/gestao-livraria/parcelas/${plan.id}`)}><span className="min-w-0 flex-1"><strong className="block truncate">{plan.customer_name}</strong><span className="mission-muted mt-0.5 block truncate text-xs">{formatLibraryCustomerContact(plan.customer_contact)} - Venda #{plan.sale_id}</span><span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm"><span>Total {money.format(plan.total_amount)}</span><span>Pago {money.format(plan.paid_amount)}</span><span className="font-semibold">Pendente {money.format(plan.pending_amount)}</span></span><span className="mission-muted mt-1 block text-xs">{plan.paid_count}/{plan.installment_count} pagas{plan.next_due_date ? ` - Proximo vencimento ${formatDate(plan.next_due_date)}` : ''}</span></span><span className={`shrink-0 text-xs font-semibold ${plan.financial_status === 'overdue' ? 'text-shalom-wine dark:text-rose-200' : 'text-shalom-blue dark:text-shalom-gold'}`}>{installmentStatusLabel(plan.financial_status)}</span><ChevronRight className="shrink-0 mission-muted" size={18} /></button>)}</div>
-            <div className="mt-4 hidden xl:block"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-shalom-blue/70 dark:text-shalom-gold/80"><tr><th className="border-b border-line px-3 py-2">Cliente</th><th className="border-b border-line px-3 py-2">Venda</th><th className="border-b border-line px-3 py-2">Total</th><th className="border-b border-line px-3 py-2">Pago</th><th className="border-b border-line px-3 py-2">Pendente</th><th className="border-b border-line px-3 py-2">Proximo vencimento</th><th className="border-b border-line px-3 py-2">Status</th></tr></thead><tbody>{installmentPlans.map((plan) => <tr key={plan.id} className="cursor-pointer" onClick={() => navigate(`/gestao-livraria/parcelas/${plan.id}`)}><td className="border-b border-line/80 px-3 py-3"><strong>{plan.customer_name}</strong><span className="mission-muted block text-xs">{formatLibraryCustomerContact(plan.customer_contact)}</span></td><td className="border-b border-line/80 px-3 py-3">#{plan.sale_id}</td><td className="border-b border-line/80 px-3 py-3">{money.format(plan.total_amount)}</td><td className="border-b border-line/80 px-3 py-3">{money.format(plan.paid_amount)}</td><td className="border-b border-line/80 px-3 py-3">{money.format(plan.pending_amount)}</td><td className="border-b border-line/80 px-3 py-3">{formatDate(plan.next_due_date)}</td><td className="border-b border-line/80 px-3 py-3 font-semibold">{installmentStatusLabel(plan.financial_status)}</td></tr>)}</tbody></table></div>
+            <div className="mt-3 divide-y divide-line/80 dark:divide-shalom-gold/10 xl:hidden">{installmentPlans.map((plan) => <button key={plan.id} type="button" className="flex w-full min-w-0 items-center gap-3 py-4 text-left" onClick={() => navigate(`/gestao-livraria/parcelas/${plan.id}`)}><span className="min-w-0 flex-1"><strong className="block truncate">{plan.customer_name}</strong><span className="mission-muted mt-0.5 block truncate text-xs">{formatLibraryCustomerContact(plan.customer_contact)} - Venda #{plan.sale_id}</span><span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm"><span>Total {money.format(plan.total_amount)}</span><span>Pago {money.format(plan.paid_amount)}</span><span className="font-semibold">Pendente {money.format(plan.pending_amount)}</span></span><span className="mission-muted mt-1 block text-xs">{plan.paid_count}/{plan.installment_count} pagas{plan.next_due_date ? ` - Próximo vencimento ${formatDate(plan.next_due_date)}` : ''}</span></span><span className={`shrink-0 text-xs font-semibold ${plan.financial_status === 'overdue' ? 'text-shalom-wine dark:text-rose-200' : 'text-shalom-blue dark:text-shalom-gold'}`}>{installmentStatusLabel(plan.financial_status)}</span><ChevronRight className="shrink-0 mission-muted" size={18} /></button>)}</div>
+            <div className="mt-4 hidden xl:block"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-shalom-blue/70 dark:text-shalom-gold/80"><tr><th className="border-b border-line px-3 py-2">Cliente</th><th className="border-b border-line px-3 py-2">Venda</th><th className="border-b border-line px-3 py-2">Total</th><th className="border-b border-line px-3 py-2">Pago</th><th className="border-b border-line px-3 py-2">Pendente</th><th className="border-b border-line px-3 py-2">Próximo vencimento</th><th className="border-b border-line px-3 py-2">Status</th></tr></thead><tbody>{installmentPlans.map((plan) => <tr key={plan.id} className="cursor-pointer" onClick={() => navigate(`/gestao-livraria/parcelas/${plan.id}`)}><td className="border-b border-line/80 px-3 py-3"><strong>{plan.customer_name}</strong><span className="mission-muted block text-xs">{formatLibraryCustomerContact(plan.customer_contact)}</span></td><td className="border-b border-line/80 px-3 py-3">#{plan.sale_id}</td><td className="border-b border-line/80 px-3 py-3">{money.format(plan.total_amount)}</td><td className="border-b border-line/80 px-3 py-3">{money.format(plan.paid_amount)}</td><td className="border-b border-line/80 px-3 py-3">{money.format(plan.pending_amount)}</td><td className="border-b border-line/80 px-3 py-3">{formatDate(plan.next_due_date)}</td><td className="border-b border-line/80 px-3 py-3 font-semibold">{installmentStatusLabel(plan.financial_status)}</td></tr>)}</tbody></table></div>
             {!installmentPlans.length ? <p className="mission-muted py-12 text-center">Nenhum parcelamento encontrado.</p> : null}
           </> : null}
 
           {isInstallmentDetailRoute && installmentPlan ? <div className="mx-auto max-w-3xl">
             <div className="border-b border-line/80 pb-5 dark:border-shalom-gold/10"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-display text-xl font-semibold">{installmentPlan.customer_name}</h2><p className="mission-muted mt-1 text-sm">{formatLibraryCustomerContact(installmentPlan.customer_contact)} - Venda #{installmentPlan.sale_id}</p>{installmentPlan.seller_name ? <p className="mission-muted mt-1 text-xs">Vendedor: {installmentPlan.seller_name}</p> : null}</div><span className="font-semibold text-shalom-blue dark:text-shalom-gold">{installmentStatusLabel(installmentPlan.financial_status)}</span></div><div className="mt-5 grid grid-cols-3 gap-4"><div><span className="mission-muted text-xs">Total</span><strong className="mt-1 block">{money.format(installmentPlan.total_amount)}</strong></div><div><span className="mission-muted text-xs">Pago</span><strong className="mt-1 block text-emerald-700 dark:text-emerald-200">{money.format(installmentPlan.paid_amount)}</strong></div><div><span className="mission-muted text-xs">Pendente</span><strong className="mt-1 block text-shalom-wine dark:text-rose-200">{money.format(installmentPlan.pending_amount)}</strong></div></div></div>
-            <div className="divide-y divide-line/80 dark:divide-shalom-gold/10">{installmentPlan.installments.map((installment) => <article key={installment.id} className="py-4"><div className="flex items-start justify-between gap-3"><div><strong>{installment.installment_number}/{installmentPlan.installment_count} - {money.format(installment.amount)}</strong><p className="mission-muted mt-1 text-sm">Vencimento {formatDate(installment.due_date)}</p>{installment.status === 'paid' ? <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-200">Pago em {formatDate(installment.paid_at)} via {installment.paid_method}</p> : installment.overdue ? <p className="mt-1 text-xs font-semibold text-shalom-wine dark:text-rose-200">Vencida</p> : <p className="mission-muted mt-1 text-xs">Pendente</p>}{installment.notes ? <p className="mission-muted mt-1 text-xs">{installment.notes}</p> : null}</div>{installment.status === 'pending' && installmentPlan.status !== 'cancelled' ? <button type="button" className="min-h-11 px-2 text-sm font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => setPayingInstallmentId((current) => current === installment.id ? null : installment.id)}>Registrar pagamento</button> : null}</div>{payingInstallmentId === installment.id ? <ValidatedForm className="mt-4 grid gap-3 border-t border-line/70 pt-4 dark:border-shalom-gold/10 sm:grid-cols-2" onSubmit={(event) => registerInstallmentPayment(event, installment)}><label className="text-sm font-medium">Forma<FormControl unframed as="select" name="payment_method" className="mission-input mt-1 h-11 w-full px-3" value={installmentPaymentDraft.payment_method} onChange={(event) => setInstallmentPaymentDraft({ ...installmentPaymentDraft, payment_method: event.target.value })}><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option></FormControl></label><label className="text-sm font-medium">Data do pagamento<FormControl unframed name="paid_at" type="date" className="mission-input mt-1 h-11 w-full px-3" value={installmentPaymentDraft.paid_at} onChange={(event) => setInstallmentPaymentDraft({ ...installmentPaymentDraft, paid_at: event.target.value })} required /></label><label className="text-sm font-medium sm:col-span-2">Observacao<FormControl unframed name="notes" className="mission-input mt-1 h-11 w-full px-3" value={installmentPaymentDraft.notes} onChange={(event) => setInstallmentPaymentDraft({ ...installmentPaymentDraft, notes: event.target.value })} /></label><div className="flex justify-end gap-2 sm:col-span-2"><button type="button" className="min-h-11 px-4 font-semibold" onClick={() => setPayingInstallmentId(null)}>Cancelar</button><button type="submit" className="mission-btn mission-btn-primary min-h-11 px-4 font-semibold" disabled={saving}>Confirmar pagamento</button></div></ValidatedForm> : null}</article>)}</div>
+            <div className="divide-y divide-line/80 dark:divide-shalom-gold/10">{installmentPlan.installments.map((installment) => <article key={installment.id} className="py-4"><div className="flex items-start justify-between gap-3"><div><strong>{installment.installment_number}/{installmentPlan.installment_count} - {money.format(installment.amount)}</strong><p className="mission-muted mt-1 text-sm">Vencimento {formatDate(installment.due_date)}</p>{installment.status === 'paid' ? <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-200">Pago em {formatDate(installment.paid_at)} via {installment.paid_method}</p> : installment.overdue ? <p className="mt-1 text-xs font-semibold text-shalom-wine dark:text-rose-200">Vencida</p> : <p className="mission-muted mt-1 text-xs">Pendente</p>}{installment.notes ? <p className="mission-muted mt-1 text-xs">{installment.notes}</p> : null}</div>{installment.status === 'pending' && installmentPlan.status !== 'cancelled' ? <button type="button" className="min-h-11 px-2 text-sm font-semibold text-shalom-blue dark:text-shalom-gold" onClick={() => setPayingInstallmentId((current) => current === installment.id ? null : installment.id)}>Registrar pagamento</button> : null}</div>{payingInstallmentId === installment.id ? <ValidatedForm className="mt-4 grid gap-3 border-t border-line/70 pt-4 dark:border-shalom-gold/10 sm:grid-cols-2" onSubmit={(event) => registerInstallmentPayment(event, installment)}><label className="text-sm font-medium">Forma<FormControl unframed as="select" name="payment_method" className="mission-input mt-1 h-11 w-full px-3" value={installmentPaymentDraft.payment_method} onChange={(event) => setInstallmentPaymentDraft({ ...installmentPaymentDraft, payment_method: event.target.value })}><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option></FormControl></label><label className="text-sm font-medium">Data do pagamento<FormControl unframed name="paid_at" type="date" className="mission-input mt-1 h-11 w-full px-3" value={installmentPaymentDraft.paid_at} onChange={(event) => setInstallmentPaymentDraft({ ...installmentPaymentDraft, paid_at: event.target.value })} required /></label><label className="text-sm font-medium sm:col-span-2">Observação<FormControl unframed name="notes" className="mission-input mt-1 h-11 w-full px-3" value={installmentPaymentDraft.notes} onChange={(event) => setInstallmentPaymentDraft({ ...installmentPaymentDraft, notes: event.target.value })} /></label><div className="flex justify-end gap-2 sm:col-span-2"><button type="button" className="min-h-11 px-4 font-semibold" onClick={() => setPayingInstallmentId(null)}>Cancelar</button><button type="submit" className="mission-btn mission-btn-primary min-h-11 px-4 font-semibold" disabled={saving}>Confirmar pagamento</button></div></ValidatedForm> : null}</article>)}</div>
             {installmentPlan.status !== 'paid' && installmentPlan.status !== 'cancelled' ? <div className="mt-5 border-t border-line/80 pt-4 text-right dark:border-shalom-gold/10"><button type="button" className="min-h-11 px-3 text-sm font-semibold text-shalom-wine dark:text-rose-200" onClick={cancelCurrentInstallmentPlan} disabled={saving}>Cancelar parcelamento</button></div> : null}
           </div> : null}
         </section>
@@ -1442,7 +1442,7 @@ export function LibraryManager({ user }) {
                 <button type="button" className="mission-btn border border-line/80 p-2 dark:border-shalom-gold/10" onClick={() => {
                   setEditingSellerId(null)
                   setSellerDraft({ display_name: '', whatsapp_phone: '', active: true, eligible: true, user_id: '' })
-                }} aria-label="Cancelar edicao">
+                }} aria-label="Cancelar edição">
                   <X size={16} />
                 </button>
               ) : null}
@@ -1468,7 +1468,7 @@ export function LibraryManager({ user }) {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="font-display text-lg font-semibold">Vendedores da Livraria</h3>
-                <p className="mission-muted mt-1 text-sm">Remover arquiva vendedores com historico e apaga apenas cadastros sem uso.</p>
+                <p className="mission-muted mt-1 text-sm">Remover arquiva vendedores com histórico e apaga apenas cadastros sem uso.</p>
               </div>
               <select className="mission-input px-3 py-2 text-sm" value={sellerVisibility} onChange={(event) => setSellerVisibility(event.target.value)} disabled={!hasRole(user, 'admin')}>
                 <option value="active">Ativos</option>
@@ -1484,7 +1484,7 @@ export function LibraryManager({ user }) {
                     <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">WhatsApp</th>
                     <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Status</th>
                     <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Metricas</th>
-                    <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Acoes</th>
+                    <th className="border-b border-line px-3 py-2 dark:border-shalom-gold/10">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1528,7 +1528,7 @@ export function LibraryManager({ user }) {
       {activeTab === 'spreadsheet' && isSpreadsheetFilterRoute ? (
         <ValidatedForm className="mx-auto grid w-full max-w-3xl gap-6" onSubmit={applySpreadsheetFilters}>
           <div>
-            <p className="mission-muted text-sm">Refine os dados exibidos na planilha. A busca por texto continua disponivel na tela principal.</p>
+            <p className="mission-muted text-sm">Refine os dados exibidos na planilha. A busca por texto continua disponível na tela principal.</p>
           </div>
 
           {spreadsheetSection === 'sales' && spreadsheetFilterDraft ? (
@@ -1566,7 +1566,7 @@ export function LibraryManager({ user }) {
               <label className="grid gap-1 text-sm font-medium">Status
                 <FormControl unframed as="select" name="status" className="mission-input px-3 py-2.5" value={spreadsheetFilterDraft.status} onChange={(event) => setSpreadsheetFilterDraft((current) => ({ ...current, status: event.target.value }))}>
                   <option value="">Todos os status</option>
-                  <option value="completed">Concluida</option>
+                  <option value="completed">Concluída</option>
                 </FormControl>
               </label>
             </div>
@@ -1587,11 +1587,11 @@ export function LibraryManager({ user }) {
                   <option value="inactive">Inativos</option>
                 </FormControl>
               </label>
-              <label className="grid gap-1 text-sm font-medium">Publicacao
+              <label className="grid gap-1 text-sm font-medium">Publicação
                 <FormControl unframed as="select" name="published" className="mission-input px-3 py-2.5" value={stockSpreadsheetFilterDraft.published} onChange={(event) => setStockSpreadsheetFilterDraft((current) => ({ ...current, published: event.target.value }))}>
-                  <option value="">Publicados e nao publicados</option>
+                  <option value="">Publicados e não publicados</option>
                   <option value="published">Publicados</option>
-                  <option value="draft">Nao publicados</option>
+                  <option value="draft">Não publicados</option>
                 </FormControl>
               </label>
               <label className="grid gap-1 text-sm font-medium">Estoque
@@ -1694,7 +1694,7 @@ export function LibraryManager({ user }) {
                 {spreadsheetLoading ? 'Carregando planilha...' : `${decimal.format(spreadsheet.pagination?.total || 0)} registros encontrados`}
               </p>
               <select className="mission-input w-fit px-3 py-2 text-sm" value={spreadsheetFilters.page_size} onChange={(event) => updateSpreadsheetFilter({ page_size: event.target.value })}>
-                {[25, 50, 100, 200].map((size) => <option key={size} value={size}>{size} por pagina</option>)}
+                {[25, 50, 100, 200].map((size) => <option key={size} value={size}>{size} por página</option>)}
               </select>
             </div>
             <div className="divide-y divide-line/80 border-y border-line/80 dark:divide-shalom-gold/10 dark:border-shalom-gold/10 lg:hidden">
@@ -1762,7 +1762,7 @@ export function LibraryManager({ user }) {
                       <td className="whitespace-nowrap border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10">{row.forma_pagamento}</td>
                       <td className="whitespace-nowrap border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10">{decimal.format(row.parcelas || 1)}x</td>
                       <td className="whitespace-nowrap border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10">{row.vendedor}</td>
-                      <td className="whitespace-nowrap border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10">Concluida</td>
+                      <td className="whitespace-nowrap border-b border-line/70 px-3 py-2 dark:border-shalom-gold/10">Concluída</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1771,11 +1771,11 @@ export function LibraryManager({ user }) {
             </div>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="mission-muted text-sm">
-                Pagina {decimal.format(spreadsheet.pagination?.page || 1)} de {decimal.format(spreadsheet.pagination?.total_pages || 1)}
+                Página {decimal.format(spreadsheet.pagination?.page || 1)} de {decimal.format(spreadsheet.pagination?.total_pages || 1)}
               </p>
               <div className="flex gap-2">
                 <button type="button" className="mission-btn border border-line/80 px-3 py-2 text-sm font-semibold disabled:opacity-55 dark:border-shalom-gold/10" disabled={(spreadsheet.pagination?.page || 1) <= 1} onClick={() => updateSpreadsheetFilter({ page: Number(spreadsheet.pagination.page || 1) - 1 })}>Anterior</button>
-                <button type="button" className="mission-btn border border-line/80 px-3 py-2 text-sm font-semibold disabled:opacity-55 dark:border-shalom-gold/10" disabled={(spreadsheet.pagination?.page || 1) >= (spreadsheet.pagination?.total_pages || 1)} onClick={() => updateSpreadsheetFilter({ page: Number(spreadsheet.pagination.page || 1) + 1 })}>Proxima</button>
+                <button type="button" className="mission-btn border border-line/80 px-3 py-2 text-sm font-semibold disabled:opacity-55 dark:border-shalom-gold/10" disabled={(spreadsheet.pagination?.page || 1) >= (spreadsheet.pagination?.total_pages || 1)} onClick={() => updateSpreadsheetFilter({ page: Number(spreadsheet.pagination.page || 1) + 1 })}>Próxima</button>
               </div>
             </div>
           </div>
@@ -1798,7 +1798,7 @@ export function LibraryManager({ user }) {
                 {spreadsheetLoading ? 'Carregando estoque...' : `${decimal.format(stockSpreadsheet.pagination?.total || 0)} produtos encontrados`}
               </p>
               <select className="mission-input w-fit px-3 py-2 text-sm" value={stockSpreadsheetFilters.page_size} onChange={(event) => updateStockSpreadsheetFilter({ page_size: event.target.value })}>
-                {[25, 50, 100, 200].map((size) => <option key={size} value={size}>{size} por pagina</option>)}
+                {[25, 50, 100, 200].map((size) => <option key={size} value={size}>{size} por página</option>)}
               </select>
             </div>
             <div className="divide-y divide-line/80 border-y border-line/80 dark:divide-shalom-gold/10 dark:border-shalom-gold/10 lg:hidden">
@@ -1837,7 +1837,7 @@ export function LibraryManager({ user }) {
                       ['preco_venda', 'Preco'],
                       ['valor_potencial', 'Valor potencial'],
                       ['lucro_potencial', 'Lucro potencial'],
-                      ['ultima_movimentacao', 'Ultima mov.'],
+                      ['ultima_movimentacao', 'Última mov.'],
                       ['cadastrado_em', 'Cadastro']
                     ].map(([key, label]) => (
                       <th key={key} className="whitespace-nowrap border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-shalom-blue/75 dark:border-shalom-gold/10 dark:text-shalom-gold/80">
@@ -1875,11 +1875,11 @@ export function LibraryManager({ user }) {
             </div>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="mission-muted text-sm">
-                Pagina {decimal.format(stockSpreadsheet.pagination?.page || 1)} de {decimal.format(stockSpreadsheet.pagination?.total_pages || 1)}
+                Página {decimal.format(stockSpreadsheet.pagination?.page || 1)} de {decimal.format(stockSpreadsheet.pagination?.total_pages || 1)}
               </p>
               <div className="flex gap-2">
                 <button type="button" className="mission-btn border border-line/80 px-3 py-2 text-sm font-semibold disabled:opacity-55 dark:border-shalom-gold/10" disabled={(stockSpreadsheet.pagination?.page || 1) <= 1} onClick={() => updateStockSpreadsheetFilter({ page: Number(stockSpreadsheet.pagination.page || 1) - 1 })}>Anterior</button>
-                <button type="button" className="mission-btn border border-line/80 px-3 py-2 text-sm font-semibold disabled:opacity-55 dark:border-shalom-gold/10" disabled={(stockSpreadsheet.pagination?.page || 1) >= (stockSpreadsheet.pagination?.total_pages || 1)} onClick={() => updateStockSpreadsheetFilter({ page: Number(stockSpreadsheet.pagination.page || 1) + 1 })}>Proxima</button>
+                <button type="button" className="mission-btn border border-line/80 px-3 py-2 text-sm font-semibold disabled:opacity-55 dark:border-shalom-gold/10" disabled={(stockSpreadsheet.pagination?.page || 1) >= (stockSpreadsheet.pagination?.total_pages || 1)} onClick={() => updateStockSpreadsheetFilter({ page: Number(stockSpreadsheet.pagination.page || 1) + 1 })}>Próxima</button>
               </div>
             </div>
           </div>

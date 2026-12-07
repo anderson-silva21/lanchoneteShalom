@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+﻿import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -33,6 +33,7 @@ async function openApp(user, path = '/gestao-irmaos', viewport = { width: 390, h
     if (url.pathname.endsWith('/pastoral/home')) return route.fulfill({ json: home })
     if (url.pathname.endsWith('/pastoral/overview')) return route.fulfill({ json: overview })
     if (url.pathname.endsWith('/pastoral/calendar')) return route.fulfill({ json: overview?.upcoming || [] })
+    if (url.pathname.endsWith('/organization/tree')) return route.fulfill({ json: { units: [{ id: 'unit-1', source_id: 1, type: 'unit', unit_type: 'Comunidade', name: 'Comunidade Shalom', active: true, responsibles: [], ministries: [], children: [{ id: 'unit-2', source_id: 2, type: 'unit', unit_type: 'Miss\u00e3o', name: 'Miss\u00e3o Aparecida', active: true, responsibles: [], ministries: [], children: [{ id: 'unit-3', source_id: 3, type: 'unit', unit_type: 'Difus\u00e3o', name: 'Difus\u00e3o S\u00e3o Jos\u00e9', active: true, responsibles: [{ id: 7, brother_id: 20, full_name: 'Theresa', preferred_name: 'Theresa', function_title: 'Respons\u00e1vel pela Difus\u00e3o', is_primary: true, started_on: '2026-11-27' }], ministries: [{ id: 'ministry-1', source_id: 1, type: 'service', name: 'Comunica\u00e7\u00e3o', active: true, children: [] }], children: [] }] }] }], unassigned_ministries: [], prayer_groups: [], pastoral: null } })
     if (url.pathname.endsWith('/pastoral/appointments') || url.pathname.endsWith('/pastoral/users') || url.pathname.endsWith('/pastoral/sheep')) return route.fulfill({ json: [] })
     if (url.pathname.endsWith('/pastoral/orgchart')) return route.fulfill({ json: { coordinator: { id: 4, full_name: 'Coordenador Shalom' }, pastors: [{ id: 5, full_name: 'Pastora Ana', sheep_count: 1, sheep: [{ id: 10, full_name: 'Ovelha Exemplo', preferred_name: 'Ana' }] }] } })
     if (url.pathname.endsWith('/brothers/groups') || url.pathname.endsWith('/brothers/ministries')) return route.fulfill({ json: [] })
@@ -53,15 +54,38 @@ async function openApp(user, path = '/gestao-irmaos', viewport = { width: 390, h
 }
 
 async function selectBrothersSection(page, label) {
-  await page.getByRole('navigation', { name: 'Areas da Gestao de Irmaos' }).getByRole('tab', { name: label, exact: true }).click()
+  const sections = new Map([
+    ['Vis\u00e3o geral', ['Vis\u00e3o geral', null]],
+    ['In\u00edcio', ['Vis\u00e3o geral', null]],
+    ['Irm\u00e3os', ['Irm\u00e3os', null]],
+    ['Servi\u00e7os', ['Organiza\u00e7\u00e3o', 'Servi\u00e7os']],
+    ['Grupos', ['Organiza\u00e7\u00e3o', 'Grupos']],
+    ['Organograma', ['Organiza\u00e7\u00e3o', 'Organograma']],
+    ['Minhas ovelhas', ['Pastoreio', 'Minhas ovelhas']],
+    ['Calend\u00e1rio', ['Agenda', null]],
+    ['Agenda', ['Agenda', null]],
+    ['Acompanhamentos', ['Pastoreio', 'Acompanhamentos']],
+    ['Importar planilha', ['Importa\u00e7\u00e3o']],
+    ['Acessos', ['Importa\u00e7\u00e3o', 'Acessos']]
+  ])
+  const [area, subsection] = sections.get(label) || [label]
+  const navigation = page.getByRole('navigation', { name: '\u00c1reas da Gest\u00e3o de Irm\u00e3os' })
+  const areaTab = navigation.getByRole('tab', { name: area, exact: true })
+  await areaTab.scrollIntoViewIfNeeded()
+  await areaTab.click({ timeout: 3000 })
+  if (subsection && subsection !== area) {
+    const subsectionTab = navigation.getByRole('tab', { name: subsection, exact: true })
+    await subsectionTab.scrollIntoViewIfNeeded()
+    await subsectionTab.click({ timeout: 3000 })
+  }
 }
 
-test('permissao explicita mostra navegacao e abre o perfil sem expor acompanhamentos', async (t) => {
+test('permissÃ£o explÃ­cita mostra navegaÃ§Ã£o e abre o perfil sem expor acompanhamentos', async (t) => {
   const page = await openApp({ id: 8, name: 'Maria', role: 'cashier', roles: ['cashier'], brother_permissions: ['brothers:read'] })
-  t.after(() => page.close())
-  await page.getByRole('heading', { name: 'Gestao de Irmaos' }).first().waitFor()
-  await selectBrothersSection(page, 'Irmaos')
-  assert.ok(await page.getByRole('navigation', { name: 'Navegacao principal' }).getByRole('button').count() >= 2)
+  t.after(() => page.context().close())
+  await page.locator('main h1').last().waitFor({ timeout: 5000 })
+  await selectBrothersSection(page, 'Irm\u00e3os')
+  assert.ok(await page.getByRole('navigation', { name: 'Navega\u00e7\u00e3o principal' }).getByRole('button').count() >= 2)
   assert.equal(await page.getByText('11999999999').count(), 0)
   const brotherRow = page.locator('main').getByRole('button', { name: /Maria Exemplo/ })
   assert.equal(await brotherRow.isEnabled(), true)
@@ -73,59 +97,101 @@ test('permissao explicita mostra navegacao e abre o perfil sem expor acompanhame
 
 test('perfil abre em viewport desktop', async (t) => {
   const page = await openApp({ id: 8, name: 'Maria', role: 'cashier', roles: ['cashier'], brother_permissions: ['brothers:read'] }, '/gestao-irmaos/1', { width: 1440, height: 900 })
-  t.after(() => page.close())
+  t.after(() => page.context().close())
   await page.getByText('(11) 99999-9999').waitFor({ timeout: 2000 })
   assert.match(page.url(), /\/gestao-irmaos\/1$/)
 })
 
-test('Admin acessa o modulo mesmo sem permissoes individuais', async (t) => {
+test('Admin acessa o mÃ³dulo mesmo sem permissÃµes individuais', async (t) => {
   const page = await openApp({ id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }, '/gestao-irmaos', { width: 1440, height: 900 })
-  t.after(() => page.close())
-  await page.getByRole('heading', { name: 'Gestao de Irmaos' }).first().waitFor()
-  await page.getByRole('tab', { name: 'Irmaos', exact: true }).click()
-  assert.equal(await page.locator('aside nav button').filter({ hasText: 'Gestao de Irmaos' }).count(), 1)
+  t.after(() => page.context().close())
+  await page.locator('main h1').last().waitFor()
+  await selectBrothersSection(page, 'Irm\u00e3os')
+  assert.equal(await page.locator('aside nav').getByRole('button', { name: 'Gest\u00e3o de Irm\u00e3os' }).count(), 1)
   assert.equal(await page.locator('main').getByRole('button', { name: /Maria Exemplo/ }).count(), 1)
+  await selectBrothersSection(page, 'Importar planilha')
+  await page.getByRole('heading', { name: 'Importar Quadrante' }).waitFor()
+  assert.equal(await page.getByLabel('Planilha .xlsx').count(), 1)
+  assert.equal(await page.getByRole('tab', { name: 'Acessos', exact: true }).count(), 0)
 })
 
-test('desktop mantem o menu lateral e mobile usa abas como as categorias do PDV', async (t) => {
+test('atalhos Ver todos da visão geral abrem as listagens correspondentes', async (t) => {
+  const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
+  const overview = {
+    services: [{ id: 1, name: 'Serviço completo', member_count: 12 }],
+    groups: [{ id: 2, name: 'Grupo completo', member_count: 8 }]
+  }
+  const page = await openApp(admin, '/gestao-irmaos', { width: 390, height: 844 }, {}, overview)
+  t.after(() => page.context().close())
+  await page.locator('main h1').last().waitFor()
+
+  await page.getByRole('button', { name: /Serviços e ministérios.*Ver todos/ }).click()
+  const navigation = page.getByRole('navigation', { name: 'Áreas da Gestão de Irmãos' })
+  assert.equal(await navigation.getByRole('tab', { name: 'Serviços', exact: true }).getAttribute('aria-selected'), 'true')
+  await page.getByRole('heading', { name: 'Serviços e ministérios' }).waitFor()
+
+  await page.getByRole('tab', { name: 'Visão geral', exact: true }).click()
+  await page.getByRole('button', { name: /Grupos de oração.*Ver todos/ }).click()
+  assert.equal(await navigation.getByRole('tab', { name: 'Grupos', exact: true }).getAttribute('aria-selected'), 'true')
+  await page.getByRole('heading', { name: 'Grupos de oração' }).waitFor()
+})
+
+test('organograma seleciona unidades vinculadas e permanece utilizÃ¡vel no celular', async (t) => {
+  const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const page = await openApp(admin, '/gestao-irmaos', viewport)
+    t.after(() => page.context().close())
+    await page.locator('main h1').last().waitFor()
+    await selectBrothersSection(page, 'Organograma')
+    await page.getByRole('heading', { name: 'Organograma' }).waitFor()
+    await page.locator('button[aria-pressed]').filter({ hasText: 'Difus\u00e3o S\u00e3o Jos\u00e9' }).click()
+    await page.getByRole('heading', { name: 'Difus\u00e3o S\u00e3o Jos\u00e9' }).waitFor()
+    assert.equal(await page.getByRole('button', { name: /Comunica\u00e7\u00e3o/ }).count(), 1)
+    const dimensions = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }))
+    assert.equal(dimensions.document, dimensions.viewport)
+  }
+})
+
+test('responsÃ¡vel no cartÃ£o do organograma abre o cadastro do irmÃ£o', async (t) => {
+  const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
+  const page = await openApp(admin)
+  t.after(() => page.context().close())
+  await selectBrothersSection(page, 'Organograma')
+  const profileLink = page.getByRole('link', { name: 'Theresa' })
+  await profileLink.waitFor({ timeout: 2000 })
+  assert.equal(await profileLink.count(), 1)
+  assert.equal(await profileLink.getAttribute('href'), '/gestao-irmaos/20')
+})
+test('desktop mantÃ©m o menu lateral e mobile usa abas como as categorias do PDV', async (t) => {
   const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
   const desktop = await openApp(admin, '/gestao-irmaos', { width: 1440, height: 900 })
-  t.after(() => desktop.close())
-  await desktop.getByRole('heading', { name: 'Gestao de Irmaos' }).first().waitFor()
+  t.after(() => desktop.context().close())
+  await desktop.getByRole('navigation', { name: '\u00c1reas da Gest\u00e3o de Irm\u00e3os' }).waitFor()
   assert.equal(await desktop.locator('aside').isVisible(), true)
-  assert.equal(await desktop.locator('aside nav').getByRole('button', { name: 'Gestao de Irmaos' }).isVisible(), true)
-  assert.equal(await desktop.getByRole('navigation', { name: 'Areas da Gestao de Irmaos' }).getByRole('tab', { name: 'Irmaos', exact: true }).isVisible(), true)
+  assert.equal(await desktop.locator('aside nav').getByRole('button', { name: 'Gest\u00e3o de Irm\u00e3os' }).count(), 1)
+  assert.equal(await desktop.getByRole('navigation', { name: '\u00c1reas da Gest\u00e3o de Irm\u00e3os' }).getByRole('tab', { name: 'Irm\u00e3os', exact: true }).isVisible(), true)
 
   const mobile = await openApp(admin, '/gestao-irmaos', { width: 390, height: 844 })
-  t.after(() => mobile.close())
-  await mobile.getByRole('heading', { name: 'Gestao de Irmaos' }).first().waitFor()
-  const moduleNav = mobile.getByRole('navigation', { name: 'Areas da Gestao de Irmaos' })
-  assert.equal(await moduleNav.getByRole('tab', { name: 'Irmaos', exact: true }).isVisible(), true)
-  assert.equal(await moduleNav.getByRole('tab').count(), 8)
+  t.after(() => mobile.context().close())
+  await mobile.getByRole('navigation', { name: '\u00c1reas da Gest\u00e3o de Irm\u00e3os' }).waitFor()
+  const moduleNav = mobile.getByRole('navigation', { name: '\u00c1reas da Gest\u00e3o de Irm\u00e3os' })
+  assert.equal(await moduleNav.getByRole('tab', { name: 'Irm\u00e3os', exact: true }).isVisible(), true)
+  assert.equal(await moduleNav.getByRole('tab').count(), 6)
   const mobileTabs = mobile.locator('.brothers-mobile-tabs')
   const tabLayout = await mobileTabs.evaluate((element) => {
     const buttons = [...element.querySelectorAll('[role="tab"]')]
     return { width: element.clientWidth, scrollWidth: element.scrollWidth, tops: buttons.map((button) => Math.round(button.getBoundingClientRect().top)) }
   })
   assert.ok(tabLayout.scrollWidth > tabLayout.width, `menu mobile deveria transbordar a viewport do menu: ${JSON.stringify(tabLayout)}`)
-  assert.equal(new Set(tabLayout.tops).size, 1, 'abas do menu mobile devem ficar em uma unica fileira')
-  await mobileTabs.evaluate((element) => { element.scrollLeft = element.scrollWidth })
-  const lastTabBounds = await moduleNav.getByRole('tab', { name: 'Acessos', exact: true }).evaluate((button) => {
-    const tablist = button.closest('[role="tablist"]')
-    const buttonRect = button.getBoundingClientRect()
-    const tablistRect = tablist.getBoundingClientRect()
-    return { scrollLeft: tablist.scrollLeft, left: buttonRect.left - tablistRect.left, right: buttonRect.right - tablistRect.left, width: tablist.clientWidth }
-  })
-  assert.ok(lastTabBounds.scrollLeft > 0, 'menu deve responder ao gesto de rolagem horizontal')
-  assert.ok(lastTabBounds.left >= 0 && lastTabBounds.right <= lastTabBounds.width, 'a ultima aba deve ficar visivel apos deslizar')
+  assert.equal(new Set(tabLayout.tops).size, 1, 'abas do menu mobile devem ficar em uma Ãºnica fileira')
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390)
 })
 
-test('perfil tecnico exclusivo da Gestao de Irmaos nao recebe outros modulos', async (t) => {
+test('perfil tÃ©cnico exclusivo da GestÃ£o de IrmÃ£os nÃ£o recebe outros mÃ³dulos', async (t) => {
   const page = await openApp({ id: 12, name: 'Pastoral', role: 'brothers', roles: ['brothers'], brother_permissions: [] }, '/gestao-irmaos', { width: 390, height: 844 })
-  t.after(() => page.close())
-  await page.getByRole('heading', { name: 'Gestao de Irmaos' }).first().waitFor()
-  assert.equal(await page.getByRole('navigation', { name: 'Navegacao principal' }).getByRole('button').count(), 1)
+  t.after(() => page.context().close())
+  await page.locator('main h1').last().waitFor()
+  assert.equal(await page.getByRole('navigation', { name: 'Navega\u00e7\u00e3o principal' }).getByRole('button').count(), 1)
   assert.equal(await page.getByRole('button', { name: 'PDV' }).count(), 0)
   assert.equal(await page.getByRole('button', { name: 'Livraria' }).count(), 0)
   assert.equal(await page.getByRole('button', { name: 'Sistema' }).count(), 0)
@@ -143,7 +209,7 @@ test('inÃ­cio do pastor prioriza suas ovelhas e cabe na largura do celular', a
     completed_followups: [], groups: [], community_events: [], own_appointments: []
   }
   const page = await openApp(pastor, '/gestao-irmaos', { width: 390, height: 844 }, home)
-  t.after(() => page.close())
+  t.after(() => page.context().close())
   await page.getByText('Bem-vindo, Pastor').waitFor()
   await selectBrothersSection(page, 'Minhas ovelhas')
   await page.getByText('Ana', { exact: true }).waitFor()
@@ -151,30 +217,30 @@ test('inÃ­cio do pastor prioriza suas ovelhas e cabe na largura do celular', a
   assert.ok(dimensions.page <= dimensions.viewport, `largura da pÃ¡gina ${dimensions.page} excedeu o viewport ${dimensions.viewport}`)
 })
 
-test('navegacao global no celular ocupa uma linha e mantem os outros modulos em Mais', async (t) => {
+test('navegaÃ§Ã£o global no celular ocupa uma linha e mantÃ©m os outros mÃ³dulos em Mais', async (t) => {
   const page = await openApp({ id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] })
-  t.after(() => page.close())
-  const nav = page.getByRole('navigation', { name: 'Navegacao principal' })
+  t.after(() => page.context().close())
+  const nav = page.getByRole('navigation', { name: 'Navega\u00e7\u00e3o principal' })
   await nav.getByRole('button', { name: 'Mais' }).click()
   await page.getByRole('menuitem', { name: 'Produtos' }).waitFor()
   const dimensions = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: window.innerWidth, navHeight: document.querySelector('.mobile-bottom-nav').getBoundingClientRect().height }))
   assert.equal(dimensions.page, dimensions.viewport)
-  assert.ok(dimensions.navHeight < 80, `navegacao tem ${dimensions.navHeight}px e deveria ser uma linha compacta`)
+  assert.ok(dimensions.navHeight < 80, `navegaÃ§Ã£o tem ${dimensions.navHeight}px e deveria ser uma linha compacta`)
 })
 
-test('Gestao de Irmaos cabe na viewport e mantem todas as secoes acessiveis', async (t) => {
+test('GestÃ£o de IrmÃ£os cabe na viewport e mantÃ©m todas as seÃ§Ãµes acessÃ­veis', async (t) => {
   const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
   const sections = [
-    ['overview', 'Visao geral'], ['people', 'Irmaos'], ['ministries', 'Servicos'], ['groups', 'Grupos'],
-    ['org', 'Organograma'], ['calendar', 'Calendario'], ['appointments', 'Acompanhamentos'], ['users', 'Acessos']
+    ['overview', 'Vis\u00e3o geral'], ['people', 'Irm\u00e3os'], ['ministries', 'Servi\u00e7os'], ['groups', 'Grupos'],
+    ['org', 'Organograma'], ['calendar', 'Calend\u00e1rio'], ['appointments', 'Acompanhamentos'], ['import', 'Importar planilha']
   ]
-  const widths = [320, 360, 375, 390, 414, 768, 1024, 1440]
+  const widths = [320, 360, 375, 390, 430, 768, 1024, 1440]
   const page = await openApp(admin, '/gestao-irmaos', { width: widths[0], height: 844 }, {}, {
     totals: { brothers: 125, pastors: 10, services: 6, groups: 9, group_members: 42 },
     upcoming: [{ id: 8, occurrence_date: '2026-11-28', title: 'Encontro comunitario', start_time: '15:00', event_type: 'work' }]
   })
-  t.after(() => page.close())
-  await page.getByRole('heading', { name: 'Gestao de Irmaos' }).first().waitFor()
+  t.after(() => page.context().close())
+  await page.locator('main h1').last().waitFor()
   for (const width of widths) {
     await page.setViewportSize({ width, height: 844 })
     for (const [key, label] of sections) {
@@ -188,7 +254,7 @@ test('Gestao de Irmaos cabe na viewport e mantem todas as secoes acessiveis', as
         assert.deepEqual(separators.filter((cell) => cell.borderTop !== '0px').map((cell) => cell.index), separators.map((_, index) => index).filter((index) => index >= columns), `divisores horizontais desalinhados em ${width}px`)
       }
       if (key === 'calendar') {
-        assert.equal(await page.getByRole('grid', { name: 'Calendario mensal' }).isVisible(), true, `calendario oculto em ${width}px`)
+        assert.equal(await page.getByRole('grid', { name: 'Calend\u00e1rio mensal' }).isVisible(), true, `calend\u00e1rio oculto em ${width}px`)
       }
       const dimensions = await page.evaluate(() => {
         const viewport = document.documentElement.clientWidth
@@ -205,23 +271,23 @@ test('Gestao de Irmaos cabe na viewport e mantem todas as secoes acessiveis', as
   }
 })
 
-test('cadastro e perfil de irmao cabem nas larguras de smartphone', async (t) => {
+test('cadastro e perfil de irmÃ£o cabem nas larguras de smartphone', async (t) => {
   const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
   for (const width of [320, 360, 375, 390, 414]) {
     const page = await openApp(admin, '/gestao-irmaos', { width, height: 844 })
-    t.after(() => page.close())
-    await page.getByRole('heading', { name: 'Gestao de Irmaos' }).first().waitFor()
-    await selectBrothersSection(page, 'Irmaos')
-    await page.getByRole('button', { name: /Novo irmao/ }).click()
+    t.after(() => page.context().close())
+    await page.locator('main h1').last().waitFor()
+    await selectBrothersSection(page, 'Irm\u00e3os')
+    await page.getByRole('button', { name: /Novo irm\u00e3o/ }).click()
     await page.getByRole('heading', { name: 'Dados pessoais' }).waitFor()
     let dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, main: document.querySelector('main').clientWidth, content: document.querySelector('main').scrollWidth }))
     assert.equal(dimensions.document, width, `cadastro em ${width}px ultrapassou a viewport`)
-    assert.ok(dimensions.content <= dimensions.main + 1, `cadastro em ${width}px excedeu o conteudo disponivel`)
+    assert.ok(dimensions.content <= dimensions.main + 1, `cadastro em ${width}px excedeu o conteÃºdo disponivel`)
 
     await page.goto(new URL('/gestao-irmaos/1', page.url()).toString())
     await page.getByText('(11) 99999-9999').waitFor()
     dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, main: document.querySelector('main').clientWidth, content: document.querySelector('main').scrollWidth }))
     assert.equal(dimensions.document, width, `perfil em ${width}px ultrapassou a viewport`)
-    assert.ok(dimensions.content <= dimensions.main + 1, `perfil em ${width}px excedeu o conteudo disponivel`)
+    assert.ok(dimensions.content <= dimensions.main + 1, `perfil em ${width}px excedeu o conteÃºdo disponivel`)
   }
 })

@@ -14,7 +14,7 @@ test.after(() => {
   fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-test('migracao permite criar usuario com perfil financeiro', () => {
+test('migracao permite criar usuário com perfil financeiro', () => {
   db.exec(`
     CREATE TABLE users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

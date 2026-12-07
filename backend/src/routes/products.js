@@ -32,7 +32,7 @@ const productHistoryRateLimit = rateLimit({
   limit: 120,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { message: 'Muitas consultas ao historico. Tente novamente em instantes.' }
+  message: { message: 'Muitas consultas ao histórico. Tente novamente em instantes.' }
 });
 
 const optionalDateSchema = z.preprocess(
@@ -250,7 +250,7 @@ router.get('/categories', (req, res) => {
 
 router.get('/:id/history', requireScreen('products'), productHistoryRateLimit, (req, res) => {
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
-  if (!product) return res.status(404).json({ message: 'Produto nao encontrado.' });
+  if (!product) return res.status(404).json({ message: 'Produto não encontrado.' });
 
   const movements = db.prepare(`
     SELECT
@@ -321,7 +321,7 @@ router.get('/:id/history', requireScreen('products'), productHistoryRateLimit, (
 router.post('/', requireScreen('products'), receiveProductImage, async (req, res) => {
   const payload = productSchema.parse(req.body);
   if (!payload.visible_in_pos && !hasRole(req.user, 'admin', 'finance')) {
-    return res.status(403).json({ message: 'Sem permissao para alterar a visibilidade no PDV.' });
+    return res.status(403).json({ message: 'Sem permissão para alterar a visibilidade no PDV.' });
   }
   const storedImageUrl = await storeProductImage(req.file, req);
   const product = {
@@ -385,7 +385,7 @@ router.post('/import', requireScreen('products'), (req, res) => {
   const rawRows = payload.rows?.length ? payload.rows : parseCsv(payload.csv);
   const rows = rawRows.map(normalizeImportRow).filter((row) => row.name || row.category);
 
-  if (!rows.length) return res.status(400).json({ message: 'Nenhuma linha valida encontrada para importar.' });
+  if (!rows.length) return res.status(400).json({ message: 'Nenhuma linha válida encontrada para importar.' });
 
   const validations = rows.map((row, index) => {
     try {
@@ -393,7 +393,7 @@ router.post('/import', requireScreen('products'), (req, res) => {
     } catch (error) {
       return {
         index,
-        error: error.issues?.[0]?.message || 'Linha invalida.'
+        error: error.issues?.[0]?.message || 'Linha inválida.'
       };
     }
   });
@@ -436,7 +436,7 @@ router.post('/import', requireScreen('products'), (req, res) => {
           expirationDate: payloadRow.expiration_date,
           movementType: 'purchase',
           referenceType: 'product_import',
-          notes: 'Importacao inicial por planilha',
+          notes: 'Importação inicial por planilha',
           userId: req.user.id,
           isDonation: payloadRow.is_donation,
           createNewBatch: true
@@ -463,7 +463,7 @@ router.post('/import', requireScreen('products'), (req, res) => {
 
 router.patch('/:id', requireScreen('products'), receiveProductImage, async (req, res) => {
   const current = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
-  if (!current) return res.status(404).json({ message: 'Produto nao encontrado.' });
+  if (!current) return res.status(404).json({ message: 'Produto não encontrado.' });
 
   const requestedImageUrl = req.body.remove_image === true
     ? null
@@ -519,7 +519,7 @@ router.patch('/:id', requireScreen('products'), receiveProductImage, async (req,
 router.patch('/:id/pos-visibility', requireRole('admin', 'finance'), productMutationRateLimit, (req, res) => {
   const payload = z.object({ visible_in_pos: z.coerce.boolean() }).parse(req.body);
   const current = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
-  if (!current) return res.status(404).json({ message: 'Produto nao encontrado.' });
+  if (!current) return res.status(404).json({ message: 'Produto não encontrado.' });
   if (payload.visible_in_pos && Number(current.sale_price) <= 0) {
     return res.status(400).json({ message: 'Informe um preco de venda antes de disponibilizar o produto no PDV.' });
   }

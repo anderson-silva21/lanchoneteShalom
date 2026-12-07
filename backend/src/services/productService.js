@@ -43,22 +43,22 @@ function getProductStockSnapshot(productId, productStockQuantity) {
 const deleteProductTransaction = db.transaction(({ id, confirmation }) => {
   const productId = Number(id);
   if (!Number.isInteger(productId) || productId <= 0) {
-    throw createHttpError('Produto invalido.', 400);
+    throw createHttpError('Produto inválido.', 400);
   }
 
   const product = db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(productId);
   if (!product) {
-    throw createHttpError('Produto ativo nao encontrado.', 404);
+    throw createHttpError('Produto ativo não encontrado.', 404);
   }
 
   const expectedConfirmation = expectedDeleteProductConfirmation(productId);
   if (String(confirmation || '').trim() !== expectedConfirmation) {
-    throw createHttpError(`Digite ${expectedConfirmation} para confirmar a exclusao do produto.`, 400);
+    throw createHttpError(`Digite ${expectedConfirmation} para confirmar a exclusão do produto.`, 400);
   }
 
   const activeCombos = getActiveCombosForProduct(productId);
   if (activeCombos.length) {
-    throw createHttpError('Produto esta em combo ativo. Remova ou encerre o combo antes de excluir.', 409, {
+    throw createHttpError('Produto está em combo ativo. Remova ou encerre o combo antes de excluir.', 409, {
       product_id: productId,
       combos: activeCombos
     });

@@ -88,13 +88,13 @@ function getJwtSecret({ env = process.env, nodeEnv = env.NODE_ENV } = {}) {
 
   if (!secret) {
     if (nodeEnv === 'production') {
-      throw new Error('JWT_SECRET e obrigatorio em producao.');
+      throw new Error('JWT_SECRET é obrigatório em produção.');
     }
     return 'dev-secret-change-me';
   }
 
   if (nodeEnv === 'production' && (weakProductionJwtSecrets.has(secret) || secret.length < 32)) {
-    throw new Error('JWT_SECRET de producao deve ser forte, unico e ter pelo menos 32 caracteres.');
+    throw new Error('JWT_SECRET de produção deve ser forte, único e ter pelo menos 32 caracteres.');
   }
 
   return secret;

@@ -1,32 +1,39 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
-const { db } = require('../db');
+const fs = require('node:fs');
+const path = require('node:path');
+const multer = require('multer');
+const sharp = require('sharp');
+const { db, dbPath } = require('../db');
 const { authenticate } = require('../middleware/auth');
 const { requireAnyBrotherPermission, requireBrotherPermission } = require('../middleware/brotherAccess');
 const { hasBrotherPermission } = require('../services/brotherPermissionsService');
 const { mayManageFollowup } = require('../services/pastoralService');
 const { recordAudit } = require('../services/auditService');
+const { importQuadrantWorkbook } = require('../services/brotherWorkbookImportService');
 const {
   addMembership, addMinistryNodeMember, createBrother, endGroupPastor, endMembership, getBrother, getPrayerGroup,
   listBrotherPeople, listBrothers, listFollowups, listGroups, listMinistries, ministryStructure, saveFollowup,
-  saveGroup, saveGroupPastor, saveMinistry, saveMinistryNode, transferGroupMember, updateBrother
+  saveGroup, saveGroupPastor, saveMinistry, saveMinistryNode, transferGroupMember, transferMinistryMember, updateBrother
 } = require('../services/brothersService');
 
 const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
+const photoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 const brothersRateLimit = rateLimit({
   windowMs: 60 * 1000,
   limit: 300,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { message: 'Muitas requisicoes na Gestao de Irmaos. Tente novamente em instantes.' }
+  message: { message: 'Muitas requisicoes na Gestão de Irmãos. Tente novamente em instantes.' }
 });
 const nullableText = (max) => z.string().trim().max(max).nullable().optional();
 const optionalId = z.preprocess((value) => value === '' || value === undefined ? null : value, z.coerce.number().int().positive().nullable().optional());
 const isoDate = z.string().refine((value) => {
   const timestamp = Date.parse(`${value}T00:00:00.000Z`);
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
-}, 'Informe uma data valida no formato AAAA-MM-DD.');
+}, 'Informe uma data válida no formato AAAA-MM-DD.');
 const date = isoDate.nullable().optional();
 
 const brotherSchema = z.object({
@@ -45,7 +52,10 @@ const groupSchema = z.object({
   habitual_start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
   location: nullableText(240), starts_on: date, active: z.boolean().default(true)
 }).strict();
-const ministrySchema = groupSchema;
+const ministrySchema = z.object({
+  name: z.string().trim().min(2).max(120), description: nullableText(1000),
+  responsible_brother_id: optionalId, responsibility_started_on: isoDate.optional(), organizational_unit_id: optionalId, active: z.boolean().default(true)
+}).strict();
 const followupSchema = z.object({
   occurred_on: isoDate,
   responsible_user_id: optionalId,
@@ -59,6 +69,52 @@ const followupSchema = z.object({
 }).strict();
 
 router.use(brothersRateLimit, authenticate);
+
+router.get('/:id/photo', requireBrotherPermission('brothers:read'), (req, res) => {
+  const brotherId = Number(req.params.id);
+  if (!Number.isSafeInteger(brotherId) || brotherId < 1) return res.status(404).json({ message: 'Foto não encontrada.' });
+  const brother = db.prepare('SELECT photo_url FROM brothers WHERE id=?').get(brotherId);
+  if (!brother?.photo_url) return res.status(404).json({ message: 'Foto não encontrada.' });
+  const filename = req.query.source === 'manual' ? `${brotherId}-manual.webp` : `${brotherId}.webp`;
+  const photoPath = path.join(path.dirname(dbPath), 'uploads', 'brothers', filename);
+  if (!fs.existsSync(photoPath)) return res.status(404).json({ message: 'Foto não encontrada.' });
+  res.set('Cache-Control', 'private, no-store');
+  res.type('image/webp');
+  return res.sendFile(photoPath);
+});
+
+router.put('/:id/photo', requireAnyBrotherPermission('brothers:update', 'brothers:create'), photoUpload.single('photo'), async (req, res, next) => {
+  try {
+    const brotherId = Number(req.params.id);
+    if (!Number.isSafeInteger(brotherId) || brotherId < 1 || !db.prepare('SELECT id FROM brothers WHERE id=?').get(brotherId)) {
+      return res.status(404).json({ message: 'Irmão não encontrado.' });
+    }
+    if (!hasBrotherPermission(req.user, 'brothers:update') && !db.prepare('SELECT id FROM brothers WHERE id=? AND created_by=?').get(brotherId, req.user.id)) {
+      return res.status(403).json({ message: 'Você só pode enviar foto para um cadastro criado por você.' });
+    }
+    if (!req.file) return res.status(400).json({ message: 'Selecione uma foto.' });
+    const image = sharp(req.file.buffer, { failOn: 'error' });
+    const metadata = await image.metadata();
+    if (!['jpeg', 'png', 'webp'].includes(metadata.format)) return res.status(400).json({ message: 'Use uma imagem JPEG, PNG ou WebP.' });
+    const output = await image.rotate().resize(512, 512, { fit: 'cover' }).webp({ quality: 84 }).toBuffer();
+    const directory = path.join(path.dirname(dbPath), 'uploads', 'brothers');
+    fs.mkdirSync(directory, { recursive: true });
+    const destination = path.join(directory, `${brotherId}-manual.webp`);
+    const temporary = `${destination}.${process.pid}.tmp`;
+    fs.writeFileSync(temporary, output, { mode: 0o600 });
+    fs.renameSync(temporary, destination);
+    db.prepare("UPDATE brothers SET photo_url=?,updated_at=datetime('now','-3 hours') WHERE id=?").run(`/api/brothers/${brotherId}/photo?source=manual`, brotherId);
+    recordAudit({ req, strict: true, action: 'brother.photo.upload', entityType: 'brother', entityId: brotherId, summary: 'Foto do irmão atualizada.' });
+    return res.json({ photo_url: `/api/brothers/${brotherId}/photo?source=manual` });
+  } catch (error) { return next(error); }
+});
+
+router.post('/import-workbook', requireBrotherPermission('brothers:users:manage'), upload.single('workbook'), async (req, res, next) => {
+  try {
+    const result = await importQuadrantWorkbook(req);
+    return res.status(result.status).json(result.body);
+  } catch (error) { return next(error); }
+});
 
 router.get('/', requireBrotherPermission('brothers:read'), (req, res) => {
   return res.json(listBrothers({
@@ -80,7 +136,7 @@ router.get('/address-by-postal-code', requireAnyBrotherPermission('brothers:crea
     if (!response.ok) return res.status(502).json({ message: 'Consulta de CEP indisponivel no momento.' });
 
     const address = await response.json();
-    if (address.erro) return res.status(404).json({ message: 'CEP nao encontrado.' });
+    if (address.erro) return res.status(404).json({ message: 'CEP não encontrado.' });
 
     return res.json({
       address_street: address.logradouro || '',
@@ -89,7 +145,7 @@ router.get('/address-by-postal-code', requireAnyBrotherPermission('brothers:crea
       state: address.uf || ''
     });
   } catch {
-    return res.status(502).json({ message: 'Nao foi possivel consultar o CEP. Tente novamente.' });
+    return res.status(502).json({ message: 'Não foi possível consultar o CEP. Tente novamente.' });
   }
 });
 
@@ -118,7 +174,7 @@ router.post('/groups/:groupId/members', requireBrotherPermission('brothers:group
 router.patch('/groups/:groupId/members/:membershipId/end', requireBrotherPermission('brothers:groups:manage'), (req,res)=>{
   const {ended_on}=z.object({ended_on:isoDate}).strict().parse(req.body);
   const current=db.prepare('SELECT brother_id FROM brother_group_memberships WHERE id=? AND group_id=?').get(req.params.membershipId,req.params.groupId);
-  if(!current) return res.status(404).json({message:'Vinculo de grupo nao encontrado.'});
+  if(!current) return res.status(404).json({message:'Vínculo de grupo não encontrado.'});
   return res.json(endMembership('group',current.brother_id,Number(req.params.membershipId),ended_on,req.user,req));
 });
 
@@ -165,22 +221,26 @@ router.post('/ministries/:ministryId/nodes/:nodeId/members', requireBrotherPermi
   const payload=z.object({brother_id:z.coerce.number().int().positive(),function_title:nullableText(100),started_on:isoDate}).strict().parse(req.body);
   res.status(201).json(addMinistryNodeMember(Number(req.params.ministryId),Number(req.params.nodeId),payload.brother_id,payload,req.user,req));
 });
+router.post('/ministries/:ministryId/members/:membershipId/transfer', requireBrotherPermission('brothers:ministries:manage'), (req,res)=>{
+  const payload=z.object({ministry_id:z.coerce.number().int().positive(),structure_node_id:optionalId,function_title:nullableText(100),started_on:isoDate}).strict().parse(req.body);
+  return res.status(201).json(transferMinistryMember(Number(req.params.ministryId),Number(req.params.membershipId),payload,req.user,req));
+});
 
 router.get('/:id/followups', requireBrotherPermission('brothers:followups:read'), (req, res) => {
   const brotherId = Number(req.params.id);
-  if (!mayManageFollowup(req.user, brotherId)) return res.status(403).json({ message: 'O irmao nao esta vinculado a sua responsabilidade pastoral.' });
+  if (!mayManageFollowup(req.user, brotherId)) return res.status(403).json({ message: 'O irmão não está vinculado a sua responsabilidade pastoral.' });
   const followups = listFollowups(brotherId);
   recordAudit({ req, strict: true, action: 'brother.followup.read', entityType: 'brother', entityId: brotherId, summary: 'Acompanhamentos consultados.' });
   return res.json(followups);
 });
 
 router.post('/:id/followups', requireBrotherPermission('brothers:followups:create'), (req, res) => {
-  if (!mayManageFollowup(req.user, Number(req.params.id))) return res.status(403).json({ message: 'O irmao nao esta vinculado a sua responsabilidade pastoral.' });
+  if (!mayManageFollowup(req.user, Number(req.params.id))) return res.status(403).json({ message: 'O irmão não está vinculado a sua responsabilidade pastoral.' });
   return res.status(201).json(saveFollowup(null, Number(req.params.id), followupSchema.parse(req.body), req.user, req));
 });
 
 router.patch('/:id/followups/:followupId', requireBrotherPermission('brothers:followups:update'), (req, res) => {
-  if (!mayManageFollowup(req.user, Number(req.params.id))) return res.status(403).json({ message: 'O irmao nao esta vinculado a sua responsabilidade pastoral.' });
+  if (!mayManageFollowup(req.user, Number(req.params.id))) return res.status(403).json({ message: 'O irmão não está vinculado a sua responsabilidade pastoral.' });
   return res.json(saveFollowup(Number(req.params.followupId), Number(req.params.id), followupSchema.parse(req.body), req.user, req));
 });
 

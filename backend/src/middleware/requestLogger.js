@@ -40,12 +40,21 @@ function compactUser(user) {
   };
 }
 
+function safeRequestPath(req) {
+  const originalUrl = req.originalUrl || req.url || '';
+  const isPrivateModuleRequest = originalUrl.startsWith('/api/brothers') || originalUrl.startsWith('/api/pastoral');
+  const withoutQuery = isPrivateModuleRequest || originalUrl.startsWith('/api/calendar/feeds/')
+    ? originalUrl.split('?')[0]
+    : originalUrl;
+  return withoutQuery.replace(/(\/api\/calendar\/feeds\/)[^/]+(?=\.ics(?:$|\/))/i, '$1[REDACTED]');
+}
+
 function getRequestContext(req) {
   const isBrotherDataRequest = req.originalUrl.startsWith('/api/brothers') || req.originalUrl.startsWith('/api/pastoral');
   const context = {
     id: req.id,
     method: req.method,
-    url: isBrotherDataRequest ? req.originalUrl.split('?')[0] : req.originalUrl,
+    url: isBrotherDataRequest || String(req.originalUrl || '').startsWith('/api/calendar/feeds/') ? safeRequestPath(req) : req.originalUrl,
     ip: req.ip,
     user: compactUser(req.user)
   };
@@ -81,7 +90,7 @@ function logRequestError(error, req, status, extra = {}) {
 }
 
 morgan.token('id', (req) => req.id || '-');
-morgan.token('safe-url', (req) => req.originalUrl.startsWith('/api/brothers') || req.originalUrl.startsWith('/api/pastoral') ? req.originalUrl.split('?')[0] : req.originalUrl);
+morgan.token('safe-url', (req) => safeRequestPath(req));
 morgan.token('user', (req) => {
   if (!req.user) return '-';
   return `${req.user.id}:${req.user.role}`;

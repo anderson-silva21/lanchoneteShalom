@@ -55,7 +55,7 @@ function ensureEventDateAvailable(eventDate, excludeId = null) {
   const existing = findEventByDate(eventDate, excludeId);
 
   if (existing) {
-    throw createHttpError(`Ja existe o evento ${existing.name} em ${existing.event_date}.`, 409);
+    throw createHttpError(`Já existe o evento ${existing.name} em ${existing.event_date}.`, 409);
   }
 }
 
@@ -110,12 +110,12 @@ function listEvents() {
 const updateEventTransaction = db.transaction((id, payload) => {
   const eventId = Number(id);
   if (!Number.isInteger(eventId) || eventId <= 0) {
-    throw createHttpError('Evento invalido.', 400);
+    throw createHttpError('Evento inválido.', 400);
   }
 
   const current = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
   if (!current) {
-    throw createHttpError('Evento nao encontrado.', 404);
+    throw createHttpError('Evento não encontrado.', 404);
   }
 
   ensureEventDateAvailable(payload.event_date, eventId);

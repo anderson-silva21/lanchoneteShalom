@@ -23,7 +23,7 @@ test.after(async()=>{if(server)await new Promise((resolve)=>server.close(resolve
 async function request(route,token,options={}){const response=await fetch(`${baseUrl}${route}`,{...options,headers:{...(options.body?{'content-type':'application/json'}:{}),authorization:`Bearer ${token}`,...options.headers},body:options.body?JSON.stringify(options.body):undefined});return{response,body:await response.json().catch(()=>null)};}
 async function createBrother(name){const result=await request('/brothers',adminToken,{method:'POST',body:{full_name:name}});assert.equal(result.response.status,201);return result.body.id;}
 
-test('usuario do modulo fica isolado, estrutura preserva historico e calendario protege notas pastorais',async()=>{
+test('usuário do módulo fica isolado, estrutura preserva histórico e calendário protege notas pastorais',async()=>{
   pastorId=await createBrother('Pastor de Teste');sheepId=await createBrother('Ovelha Vinculada');otherSheepId=await createBrother('Ovelha Alheia');
   for(const [brother_id,role] of [[pastorId,'pastor'],[sheepId,'sheep'],[otherSheepId,'sheep']]){
     const assigned=await request('/pastoral/roles',adminToken,{method:'POST',body:{brother_id,role,started_on:'2026-01-01'}});assert.equal(assigned.response.status,201);
@@ -39,16 +39,16 @@ test('usuario do modulo fica isolado, estrutura preserva historico e calendario 
   const appointment=await request('/pastoral/appointments',pastorToken,{method:'POST',body:{brother_id:sheepId,occurred_on:'2026-11-28',start_time:'15:00',end_time:'15:45',location:'Sala 2',category:'pastoral',notes:'NOTA PASTORAL RESERVADA'}});
   assert.equal(appointment.response.status,201,JSON.stringify(appointment.body));
   assert.equal((await request('/pastoral/appointments',pastorToken)).body[0].notes,'NOTA PASTORAL RESERVADA');
-  const denied=await request('/pastoral/appointments',pastorToken,{method:'POST',body:{brother_id:otherSheepId,occurred_on:'2026-11-29',category:'pastoral',notes:'nao autorizado'}});
+  const denied=await request('/pastoral/appointments',pastorToken,{method:'POST',body:{brother_id:otherSheepId,occurred_on:'2026-11-29',category:'pastoral',notes:'não autorizado'}});
   assert.equal(denied.response.status,403);
   const calendar=await request('/pastoral/calendar?from=2026-11-28&to=2026-11-28',pastorToken);
   assert.equal(calendar.response.status,200);
   assert.equal(calendar.body[0].title,'Acompanhamento: Ovelha Vinculada');
   assert.equal(JSON.stringify(calendar.body).includes('NOTA PASTORAL RESERVADA'),false);
 
-  const privateEvent=await request('/pastoral/events',adminToken,{method:'POST',body:{title:'Reuniao Reservada',event_type:'other',event_date:'2026-11-30',start_time:'18:00',end_time:'19:00',responsible_user_id:adminId,visibility:'private',status:'scheduled',participant_ids:[pastorId]}});
+  const privateEvent=await request('/pastoral/events',adminToken,{method:'POST',body:{title:'Reunião Reservada',event_type:'other',event_date:'2026-11-30',start_time:'18:00',end_time:'19:00',responsible_user_id:adminId,visibility:'private',status:'scheduled',participant_ids:[pastorId]}});
   assert.equal(privateEvent.response.status,201);
-  const hiddenEvent=await request('/pastoral/events',adminToken,{method:'POST',body:{title:'Privado sem participacao',event_type:'other',event_date:'2026-11-30',responsible_user_id:adminId,visibility:'private',status:'scheduled',participant_ids:[]}});
+  const hiddenEvent=await request('/pastoral/events',adminToken,{method:'POST',body:{title:'Privado sem participação',event_type:'other',event_date:'2026-11-30',responsible_user_id:adminId,visibility:'private',status:'scheduled',participant_ids:[]}});
   assert.equal(hiddenEvent.response.status,201);
   const sheepAccount=await request('/pastoral/users',adminToken,{method:'POST',body:{name:'Conta Ovelha',username:'ovelha.teste',brother_id:sheepId,permissions:['brothers:calendar:read','brothers:self:access']}});
   assert.equal(sheepAccount.response.status,201);
@@ -57,12 +57,12 @@ test('usuario do modulo fica isolado, estrutura preserva historico e calendario 
   const sheepCalendar=await request('/pastoral/calendar?from=2026-11-28&to=2026-11-28',sheepToken);
   assert.equal(sheepCalendar.response.status,200);
   assert.equal(sheepCalendar.body.some((item)=>item.title==='Acompanhamento pastoral'),true);
-  assert.equal(sheepCalendar.body.some((item)=>item.title==='Reuniao Reservada'),false);
-  assert.equal(sheepCalendar.body.some((item)=>item.title==='Privado sem participacao'),false);
+  assert.equal(sheepCalendar.body.some((item)=>item.title==='Reunião Reservada'),false);
+  assert.equal(sheepCalendar.body.some((item)=>item.title==='Privado sem participação'),false);
   assert.equal(JSON.stringify(sheepCalendar.body).includes('NOTA PASTORAL RESERVADA'),false);
   const pastorCalendar=await request('/pastoral/calendar?from=2026-11-30&to=2026-11-30',pastorToken);
-  assert.equal(pastorCalendar.body.some((item)=>item.title==='Reuniao Reservada'),true);
-  assert.equal(pastorCalendar.body.some((item)=>item.title==='Privado sem participacao'),false);
+  assert.equal(pastorCalendar.body.some((item)=>item.title==='Reunião Reservada'),true);
+  assert.equal(pastorCalendar.body.some((item)=>item.title==='Privado sem participação'),false);
 
   const rescheduled=await request(`/pastoral/appointments/${appointment.body.id}`,pastorToken,{method:'PATCH',body:{occurred_on:'2026-11-30',start_time:'16:00',end_time:'16:30',location:'Sala 3',category:'pastoral',notes:'NOTA PASTORAL RESERVADA',status:'scheduled'}});
   assert.equal(rescheduled.response.status,200,JSON.stringify(rescheduled.body));
@@ -72,8 +72,8 @@ test('usuario do modulo fica isolado, estrutura preserva historico e calendario 
   assert.equal(JSON.stringify(history.body).includes('NOTA PASTORAL RESERVADA'),false);
   const sheepPrivateCalendar=await request('/pastoral/calendar?from=2026-11-30&to=2026-11-30',sheepToken);
   assert.equal(sheepPrivateCalendar.body.some((item)=>item.title==='Acompanhamento pastoral'),true);
-  assert.equal(sheepPrivateCalendar.body.some((item)=>item.title==='Reuniao Reservada'),false);
-  assert.equal(sheepPrivateCalendar.body.some((item)=>item.title==='Privado sem participacao'),false);
+  assert.equal(sheepPrivateCalendar.body.some((item)=>item.title==='Reunião Reservada'),false);
+  assert.equal(sheepPrivateCalendar.body.some((item)=>item.title==='Privado sem participação'),false);
   assert.equal(JSON.stringify(sheepPrivateCalendar.body).includes('NOTA PASTORAL RESERVADA'),false);
 
   const group=await request('/brothers/groups',adminToken,{method:'POST',body:{name:'Grupo Semanal',responsible_brother_id:pastorId,active:true}});assert.equal(group.response.status,201);groupId=group.body.id;
@@ -113,12 +113,12 @@ test('usuario do modulo fica isolado, estrutura preserva historico e calendario 
   const cycle=await request(`/brothers/ministries/${ministryId}/nodes/${rootNode.id}`,adminToken,{method:'PATCH',body:{parent_node_id:teamId,node_type:'coordination',name:'Coordenação de missão',description:null,responsible_brother_id:pastorId,active:true}});
   assert.equal(cycle.response.status,409);
 
-  const secondGroup=await request('/brothers/groups',adminToken,{method:'POST',body:{name:'Grupo de destino',service_id:ministryId,responsible_brother_id:pastorId,habitual_day_of_week:5,habitual_start_time:'17:00',location:'Capela',starts_on:'2026-11-27',active:true}});
+  const secondGroup=await request('/brothers/groups',adminToken,{method:'POST',body:{name:'Grupo de destino',responsible_brother_id:pastorId,habitual_day_of_week:5,habitual_start_time:'17:00',location:'Capela',starts_on:'2026-11-27',active:true}});
   assert.equal(secondGroup.response.status,201,JSON.stringify(secondGroup.body));
   assert.equal(secondGroup.body.habitual_day_of_week,5);
   const groupPastor=await request(`/brothers/groups/${secondGroup.body.id}/pastors`,adminToken,{method:'POST',body:{brother_id:pastorId,started_on:'2026-11-27'}});
   assert.equal(groupPastor.response.status,201,JSON.stringify(groupPastor.body));
-  const groupFilter=await request(`/brothers/groups?service_id=${ministryId}&day_of_week=5&active=true`,adminToken);
+  const groupFilter=await request('/brothers/groups?day_of_week=5&active=true',adminToken);
   assert.equal(groupFilter.body.some((item)=>item.id===secondGroup.body.id),true);
   const addedMember=await request(`/brothers/groups/${groupId}/members`,adminToken,{method:'POST',body:{brother_id:sheepId,started_on:'2026-01-01'}});
   assert.equal(addedMember.response.status,201);
@@ -162,7 +162,7 @@ test('usuario do modulo fica isolado, estrutura preserva historico e calendario 
   const coordinatorBrother=await createBrother('Coordenador de Teste');
   const coordinatorRole=await request('/pastoral/roles',adminToken,{method:'POST',body:{brother_id:coordinatorBrother,role:'coordinator',started_on:'2026-01-01'}});
   assert.equal(coordinatorRole.response.status,201,JSON.stringify(coordinatorRole.body));
-  const coordinatorAccount=await request('/pastoral/users',adminToken,{method:'POST',body:{name:'Conta Coordenacao',username:'coordenacao.teste',brother_id:coordinatorBrother,permissions:['brothers:pastoral:coordinate','brothers:self:access','brothers:followups:read','brothers:calendar:read']}});
+  const coordinatorAccount=await request('/pastoral/users',adminToken,{method:'POST',body:{name:'Conta Coordenação',username:'coordenacao.teste',brother_id:coordinatorBrother,permissions:['brothers:pastoral:coordinate','brothers:self:access','brothers:followups:read','brothers:calendar:read']}});
   assert.equal(coordinatorAccount.response.status,201,JSON.stringify(coordinatorAccount.body));
   db.prepare('UPDATE users SET password_must_change=0 WHERE id=?').run(coordinatorAccount.body.user.id);
   const coordinatorToken=signUser(publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(coordinatorAccount.body.user.id)));
