@@ -53,7 +53,7 @@ async function openPendingSale(t, { width = 390, productCount = 1, rejectCustome
 test('pagamento pendente: cliente vazio recebe destaque, mensagem, foco e permite correção', async (t) => {
   const { page, sales } = await openPendingSale(t)
   const customer = page.getByPlaceholder('Nome de quem ficou pendente')
-  await page.getByLabel('Observacoes', { exact: true }).fill('Manter observação da venda')
+  await page.getByLabel('Observações', { exact: true }).fill('Manter observação da venda')
   await page.getByRole('button', { name: /pagamento.*10,00/ }).click()
   assert.equal(sales.length, 0)
   assert.equal(await page.getByRole('dialog', { name: 'Confirmar venda' }).count(), 0)
