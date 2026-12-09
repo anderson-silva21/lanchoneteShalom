@@ -42,7 +42,7 @@ export function ChangePasswordScreen({ user, onChangePassword, onLogout }) {
 
         <ValidatedForm className="space-y-4" onSubmit={handleSubmit}>
           <label className="block text-sm font-medium">
-            Senha temporária
+            Senha temporaria
             <FormControl unframed name="current_password" required
               className="mission-input mt-2 w-full px-3 py-3"
               value={currentPassword}

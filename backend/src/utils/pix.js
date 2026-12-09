@@ -3,7 +3,7 @@ const PIX_KEY = 'financeirosaojosecampos@comshalom.org'
 // Campo 54 do BR Code: no maximo 13 caracteres, incluindo ponto e centavos.
 const MAX_AMOUNT_CENTS = 999999999999
 
-const MERCHANT_NAME = 'COMUNIDADE CATÓLICA SHALOM'
+const MERCHANT_NAME = 'COMUNIDADE CATOLICA SHALOM'
 const MERCHANT_CITY = 'FORTALEZA'
 
 function tlv(id, value) {

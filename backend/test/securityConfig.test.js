@@ -9,17 +9,17 @@ const {
   parseTrustProxy
 } = require('../src/config/security');
 
-test('JWT_SECRET é obrigatório e forte em produção', () => {
+test('JWT_SECRET e obrigatorio e forte em producao', () => {
   assert.equal(getJwtSecret({ env: {}, nodeEnv: 'development' }), 'dev-secret-change-me');
 
   assert.throws(
     () => getJwtSecret({ env: {}, nodeEnv: 'production' }),
-    /JWT_SECRET é obrigatório/
+    /JWT_SECRET e obrigatorio/
   );
 
   assert.throws(
     () => getJwtSecret({ env: { JWT_SECRET: 'troque-este-segredo' }, nodeEnv: 'production' }),
-    /JWT_SECRET de produção deve ser forte/
+    /JWT_SECRET de producao deve ser forte/
   );
 
   assert.equal(
@@ -28,7 +28,7 @@ test('JWT_SECRET é obrigatório e forte em produção', () => {
   );
 });
 
-test('CORS não usa origens default em produção', () => {
+test('CORS nao usa origens default em producao', () => {
   assert.equal(isCorsOriginAllowed('http://localhost:5173', { configuredOrigins: [], nodeEnv: 'production' }), false);
   assert.equal(isCorsOriginAllowed('https://containing-hydrogen-involves-quilt.trycloudflare.com', { configuredOrigins: [], nodeEnv: 'development' }), false);
   assert.equal(isCorsOriginAllowed('http://100.82.234.51:4173', { configuredOrigins: [], nodeEnv: 'production' }), true);

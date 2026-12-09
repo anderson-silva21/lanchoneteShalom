@@ -59,7 +59,7 @@ test.after(async () => {
   fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-test('migracao preserva IDs, senhas e acessos antigos; reinicio conserva a edição sem reatribuir o legado', async () => {
+test('migracao preserva IDs, senhas e acessos antigos; reinicio conserva a edicao sem reatribuir o legado', async () => {
   let adminToken;
   for (const [index, role] of profiles.entries()) {
     const response = await fetch(`${baseUrl}/auth/login`, { method: 'POST',

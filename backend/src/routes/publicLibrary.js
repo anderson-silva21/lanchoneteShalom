@@ -142,7 +142,7 @@ router.get('/products', (req, res) => {
 
 router.get('/products/:id', (req, res) => {
   const product = getPublicProduct(req.params.id, baseUrlFromRequest(req));
-  if (!product) return res.status(404).json({ message: 'Produto não encontrado.' });
+  if (!product) return res.status(404).json({ message: 'Produto nao encontrado.' });
   return res.json(withShareUrl(req, product));
 });
 
@@ -163,7 +163,7 @@ router.get('/products/:id/share', (req, res) => {
 
 router.get('/products/:id/whatsapp', (req, res) => {
   const product = getPublicProduct(req.params.id, baseUrlFromRequest(req));
-  if (!product) return res.status(404).json({ message: 'Produto não encontrado.' });
+  if (!product) return res.status(404).json({ message: 'Produto nao encontrado.' });
   return res.status(410).json({ message: 'Use o carrinho da Livraria para solicitar atendimento.' });
 });
 
@@ -174,7 +174,7 @@ router.post('/requests', (req, res) => {
 
 router.get('/requests/:reference', (req, res) => {
   const request = getPublicAssistedRequest(req.params.reference);
-  if (!request) return res.status(404).json({ message: 'Carrinho não encontrado.' });
+  if (!request) return res.status(404).json({ message: 'Carrinho nao encontrado.' });
   return res.json(request);
 });
 

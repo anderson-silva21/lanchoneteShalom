@@ -37,13 +37,13 @@ async function invalid(field) {
   return message
 }
 
-test('login: obrigatorios, foco, preservacao e correção por campo', async (t) => {
+test('login: obrigatorios, foco, preservacao e correcao por campo', async (t) => {
   const page = await open(t, 'login')
   const username = page.locator('[name="username"]')
   const password = page.locator('[name="password"]')
   await password.fill('senha-preenchida')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  assert.match(await invalid(username), /Preencha Usuário/)
+  assert.match(await invalid(username), /Preencha Usuario/)
   assert.equal(await username.evaluate((element) => element === document.activeElement), true)
   assert.equal(await password.inputValue(), 'senha-preenchida')
   await username.fill('anderson')
@@ -52,7 +52,7 @@ test('login: obrigatorios, foco, preservacao e correção por campo', async (t) 
   assert.match(await invalid(username), /Preencha/)
 })
 
-test('senha: tamanho, confirmação, dependencia e erro do servidor', async (t) => {
+test('senha: tamanho, confirmacao, dependencia e erro do servidor', async (t) => {
   const page = await open(t, 'password')
   const current = page.locator('[name="current_password"]')
   const next = page.locator('[name="new_password"]')
@@ -110,14 +110,14 @@ for (const width of [1280, 390]) {
   })
 }
 
-test('servidor: caminhos Zod aninhados e correção independente', async (t) => {
+test('servidor: caminhos Zod aninhados e correcao independente', async (t) => {
   const page = await open(t)
   await page.locator('[name="name"]').fill('Duplicado')
   await page.locator('[name="category"]').selectOption('Livros')
   await page.locator('[name="quantity"]').fill('2')
   await page.locator('[name="images.0.url"]').fill('https://exemplo.com/a.jpg')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
-  assert.match(await invalid(page.locator('[name="name"]')), /já existe/)
+  assert.match(await invalid(page.locator('[name="name"]')), /ja existe/)
   assert.match(await invalid(page.locator('[name="images.0.url"]')), /URL/)
   await page.locator('[name="notes"]').fill('Valores preservados')
   assert.equal(await page.locator('[name="name"]').getAttribute('aria-invalid'), 'true')
@@ -126,7 +126,7 @@ test('servidor: caminhos Zod aninhados e correção independente', async (t) => 
   assert.equal(await page.locator('[name="images.0.url"]').getAttribute('aria-invalid'), 'true')
 })
 
-test('livraria: contato inválido e resposta real da API junto ao campo', async (t) => {
+test('livraria: contato invalido e resposta real da API junto ao campo', async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   t.after(() => page.close())
   await page.addInitScript(() => localStorage.setItem('shalom_library_cart_v1', JSON.stringify({ items: [{ product_id: 1, name: 'Livro', price: 20, quantity: 1 }], requestKey: 'validation-request-001' })))
@@ -134,7 +134,7 @@ test('livraria: contato inválido e resposta real da API junto ao campo', async 
   await page.route('**/api/public/library/**', async (route) => {
     if (route.request().method() === 'POST') {
       requests++
-      await route.fulfill({ status: 400, json: { message: 'Dados inválidos.', issues: [{ path: ['customer_contact'], code: 'custom', message: 'Confira o DDD deste contato.' }] } })
+      await route.fulfill({ status: 400, json: { message: 'Dados invalidos.', issues: [{ path: ['customer_contact'], code: 'custom', message: 'Confira o DDD deste contato.' }] } })
     } else await route.fulfill({ json: [] })
   })
   await page.goto(`${baseUrl}/e2e/forms.html?screen=storefront`)
@@ -172,7 +172,7 @@ test('produto real: preview da imagem, unidade e erro do servidor', async (t) =>
   await page.getByRole('img', { name: 'Preview da imagem do produto' }).waitFor()
   await unit.fill('unidade')
   await page.getByRole('button', { name: 'Salvar produto' }).click()
-  assert.match(await invalid(unit), /não esta disponivel/)
+  assert.match(await invalid(unit), /nao esta disponivel/)
   assert.equal(await unit.evaluate((element) => element === document.activeElement), true)
   await unit.fill('kg')
   await page.waitForFunction(() => !document.querySelector('[name="unit"]').hasAttribute('aria-invalid'))
@@ -184,13 +184,13 @@ test('cadastro real: upload preservado quando a API rejeita outro campo', async 
   const name = page.locator('[name="name"]')
   await image.setInputFiles({ name: 'produto.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') })
   await page.getByRole('button', { name: 'Cadastrar', exact: true }).click()
-  assert.match(await invalid(name), /já esta cadastrado/)
+  assert.match(await invalid(name), /ja esta cadastrado/)
   assert.equal(await name.evaluate((element) => element === document.activeElement), true)
   await page.getByRole('img', { name: 'Preview da imagem do produto' }).waitFor()
   assert.equal(await name.inputValue(), 'Produto')
 })
 
-test('upload de produto mostra preview e rejeita tipo ou tamanho inválido', async (t) => {
+test('upload de produto mostra preview e rejeita tipo ou tamanho invalido', async (t) => {
   const page = await open(t, 'image-upload', 390)
   const input = page.locator('input[type="file"][name="image"]')
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
@@ -210,7 +210,7 @@ test('upload de produto mostra preview e rejeita tipo ou tamanho inválido', asy
   assert.equal(await page.getByRole('img', { name: 'Preview da imagem do produto' }).count(), 0)
 })
 
-test('estoque real: lote obrigatorio e correção sem perder quantidade', async (t) => {
+test('estoque real: lote obrigatorio e correcao sem perder quantidade', async (t) => {
   const page = await open(t, 'stock', 390)
   await page.getByRole('button', { name: 'Salvar movimento' }).click()
   const batch = page.locator('[name="batch_id"]')
@@ -230,7 +230,7 @@ async function mockAdminApi(page) {
     else if (path.endsWith('/spreadsheet')) payload = { rows: [], summary: {}, pagination: { page: 1, page_size: 50, total: 0, total_pages: 1 } }
     else if (path.endsWith('/seller-monitoring')) payload = { sellers: [], unassigned_pending: 0 }
     else if (path.endsWith('/dashboard') || path.includes('/system/')) payload = {}
-    if (route.request().method() === 'POST') await route.fulfill({ status: 409, json: { message: 'Usuario existente.', fieldErrors: { username: 'Este usuario já existe. Escolha outro.' } } })
+    if (route.request().method() === 'POST') await route.fulfill({ status: 409, json: { message: 'Usuario existente.', fieldErrors: { username: 'Este usuario ja existe. Escolha outro.' } } })
     else await route.fulfill({ json: payload })
   })
 }
@@ -247,27 +247,27 @@ test('filtro real: todos os produtos continua sendo opcional', async (t) => {
   assert.equal(await page.locator('[aria-invalid="true"]').count(), 0)
 })
 
-test('usuarios real: formato, erro da API e correção', async (t) => {
+test('usuarios real: formato, erro da API e correcao', async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   t.after(() => page.close())
   await mockAdminApi(page)
   await page.goto(`${baseUrl}/e2e/forms.html?screen=settings`)
   await page.locator('[name="name"]').fill('Maria')
   const username = page.locator('[name="username"]')
-  await username.fill('usuario inválido')
+  await username.fill('usuario invalido')
   await page.getByRole('button', { name: 'Criar', exact: true }).click()
   assert.match(await invalid(username), /letras minusculas/)
   await username.fill('MARIA')
   assert.equal(await username.inputValue(), 'maria')
   await page.waitForFunction(() => !document.querySelector('[name="username"]').hasAttribute('aria-invalid'))
   await page.getByRole('button', { name: 'Criar', exact: true }).click()
-  assert.match(await invalid(username), /já existe/)
+  assert.match(await invalid(username), /ja existe/)
   assert.equal(await page.locator('[name="name"]').inputValue(), 'Maria')
   await username.fill('maria2')
   await page.waitForFunction(() => !document.querySelector('[name="username"]').hasAttribute('aria-invalid'))
 })
 
-test('usuarios: criar e editar Caixa + Livraria com seleção acessivel em mobile e desktop', async (t) => {
+test('usuarios: criar e editar Caixa + Livraria com selecao acessivel em mobile e desktop', async (t) => {
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
     t.after(() => page.close())
@@ -287,7 +287,7 @@ test('usuarios: criar e editar Caixa + Livraria com seleção acessivel em mobil
     await page.goto(`${baseUrl}/e2e/forms.html?screen=settings`)
     await page.locator('[name="name"]').fill('Maria Livraria')
     await page.locator('[name="username"]').fill('maria')
-    const profiles = page.getByRole('group', { name: 'Perfis do novo usuário' })
+    const profiles = page.getByRole('group', { name: 'Perfis do novo usuario' })
     await profiles.getByRole('checkbox', { name: 'Caixa', exact: true }).uncheck()
     await page.getByRole('button', { name: 'Criar', exact: true }).click()
     await page.getByText('Selecione pelo menos um perfil.', { exact: true }).waitFor()
@@ -308,7 +308,7 @@ test('usuarios: criar e editar Caixa + Livraria com seleção acessivel em mobil
   }
 })
 
-test('navegação combina Caixa e Livraria e atualiza acessos e redirecionamento apos revogacao', async (t) => {
+test('navegacao combina Caixa e Livraria e atualiza acessos e redirecionamento apos revogacao', async (t) => {
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' })
     t.after(() => page.close())
@@ -357,7 +357,7 @@ async function openPendingSale(t, { width = 390, productCount = 1, rejectCustome
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/sales') && route.request().method() === 'POST') {
       sales.push(route.request().postDataJSON())
-      if (rejectCustomer && sales.length === 1) await route.fulfill({ status: 400, json: { message: 'Dados inválidos.', issues: [{ code: 'custom', path: ['customer_name'], message: pendingCustomerMessage }] } })
+      if (rejectCustomer && sales.length === 1) await route.fulfill({ status: 400, json: { message: 'Dados invalidos.', issues: [{ code: 'custom', path: ['customer_name'], message: pendingCustomerMessage }] } })
       else await route.fulfill({ json: { id: 123, total: productCount * 10 } })
     } else await route.fulfill({ json: path.endsWith('/products') ? products : [] })
   })
@@ -368,10 +368,10 @@ async function openPendingSale(t, { width = 390, productCount = 1, rejectCustome
   return { page, sales }
 }
 
-test('pagamento pendente: cliente vazio recebe destaque, mensagem, foco e permite correção', async (t) => {
+test('pagamento pendente: cliente vazio recebe destaque, mensagem, foco e permite correcao', async (t) => {
   const { page, sales } = await openPendingSale(t)
   const customer = page.getByPlaceholder('Nome de quem ficou pendente')
-  await page.getByLabel('Observações', { exact: true }).fill('Manter observação da venda')
+  await page.getByLabel('Observacoes', { exact: true }).fill('Manter observacao da venda')
   await page.getByRole('button', { name: /pagamento.*10,00/ }).click()
   assert.equal(sales.length, 0)
   assert.equal(await page.getByRole('dialog', { name: 'Confirmar venda' }).count(), 0)
@@ -387,15 +387,15 @@ test('pagamento pendente: cliente vazio recebe destaque, mensagem, foco e permit
   assert.equal(await invalid(customer), pendingCustomerMessage)
   await customer.fill('Maria')
   await page.waitForFunction(() => !document.querySelector('[name="customer_name"]').hasAttribute('aria-invalid'))
-  assert.equal(await page.locator('[name="notes"]').inputValue(), 'Manter observação da venda')
+  assert.equal(await page.locator('[name="notes"]').inputValue(), 'Manter observacao da venda')
   assert.equal(await page.getByRole('combobox').inputValue(), 'pagamento_pendente')
   await page.getByRole('button', { name: /pagamento.*10,00/ }).click()
   await page.getByRole('dialog', { name: 'Confirmar venda' }).getByRole('button', { name: 'Confirmar venda', exact: true }).click()
   await page.getByText('Venda #123 registrada:', { exact: false }).waitFor()
-  assert.deepEqual(sales, [{ payment_method: 'pagamento_pendente', customer_name: 'Maria', notes: 'Manter observação da venda', items: [{ product_id: 1, quantity: 1 }] }])
+  assert.deepEqual(sales, [{ payment_method: 'pagamento_pendente', customer_name: 'Maria', notes: 'Manter observacao da venda', items: [{ product_id: 1, quantity: 1 }] }])
 })
 
-test('pagamento pendente: campo inválido fora da tela recebe foco e rolagem', async (t) => {
+test('pagamento pendente: campo invalido fora da tela recebe foco e rolagem', async (t) => {
   const { page, sales } = await openPendingSale(t, { productCount: 8 })
   const customer = page.getByPlaceholder('Nome de quem ficou pendente')
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -405,7 +405,7 @@ test('pagamento pendente: campo inválido fora da tela recebe foco e rolagem', a
   assert.equal(await customer.evaluate((element) => element === document.activeElement), true)
   const rect = await customer.boundingBox()
   assert.ok(rect.y >= 0 && rect.y + rect.height < 600, 'O campo deve ficar inteiramente dentro da tela')
-  assert.equal(await customer.evaluate((element) => document.elementFromPoint(element.getBoundingClientRect().left + 10, element.getBoundingClientRect().top + 10) === element), true, 'O campo não pode ficar coberto pela barra de acao')
+  assert.equal(await customer.evaluate((element) => document.elementFromPoint(element.getBoundingClientRect().left + 10, element.getBoundingClientRect().top + 10) === element), true, 'O campo nao pode ficar coberto pela barra de acao')
   assert.equal(sales.length, 0)
   await page.screenshot({ path: join(tmpdir(), 'shalom-pending-sale-scroll.png') })
 })

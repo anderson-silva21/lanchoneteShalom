@@ -65,7 +65,7 @@ export function ProductMobileList({
                 <dd className="mt-1 font-semibold">{formatQuantityWithUnit(product.stock_quantity, product.unit)}</dd>
               </div>
               <div className="rounded-xl bg-shalom-mist/70 p-3 dark:bg-white/10">
-                <dt className="mission-muted text-xs">Mínimo</dt>
+                <dt className="mission-muted text-xs">Minimo</dt>
                 <dd className="mt-1 font-semibold">{formatQuantityWithUnit(product.min_stock, product.unit)}</dd>
               </div>
               <div className="rounded-xl bg-shalom-mist/70 p-3 dark:bg-white/10">
@@ -158,7 +158,7 @@ export function ProductMobileList({
                     />
                   </label>
                   <label className="block text-sm font-medium">
-                    Mínimo
+                    Minimo
                     <input
                       type="number"
                       inputMode="decimal"

@@ -303,7 +303,7 @@ export function SaleConfirmationModal({
             className="mission-btn shrink-0 border border-line/80 bg-white/70 p-2 disabled:cursor-not-allowed disabled:opacity-45 dark:border-shalom-gold/10 dark:bg-white/10"
             onClick={onClose}
             disabled={loading}
-            aria-label="Fechar confirmação da venda"
+            aria-label="Fechar confirmacao da venda"
             title="Fechar"
           >
             <X size={18} />
@@ -388,7 +388,7 @@ export function SaleConfirmationModal({
               </p>
 
               <p className="mission-muted mt-2 text-xs">
-                O estoque será atualizado ao confirmar.
+                O estoque sera atualizado ao confirmar.
               </p>
             </div>
           </div>
@@ -396,7 +396,7 @@ export function SaleConfirmationModal({
           {notes.trim() ? (
             <div className="rounded-2xl border border-line/80 bg-white/55 p-4 dark:border-shalom-gold/10 dark:bg-white/5">
               <p className="mission-muted text-xs font-semibold uppercase tracking-[0.12em]">
-                Observações
+                Observacoes
               </p>
 
               <p className="mt-2 whitespace-pre-wrap break-words text-sm">

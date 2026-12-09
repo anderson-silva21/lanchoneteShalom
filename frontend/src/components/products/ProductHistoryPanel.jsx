@@ -14,7 +14,7 @@ export function ProductHistoryPanel({ canEditHistoricalCosts = false, onUpdateSa
   return (
     <section className="min-w-0">
       {selectedProductId && productHistory === null ? (
-        <p className="mission-muted px-3 py-6 text-sm">Carregando histórico...</p>
+        <p className="mission-muted px-3 py-6 text-sm">Carregando historico...</p>
       ) : selectedProduct ? (
         <div className="grid min-w-0 xl:grid-cols-3 xl:divide-x xl:divide-line/70 dark:xl:divide-shalom-gold/10">
           <div className="min-w-0 border-b border-line/70 px-3 py-4 dark:border-shalom-gold/10 xl:border-b-0">
@@ -58,7 +58,7 @@ export function ProductHistoryPanel({ canEditHistoricalCosts = false, onUpdateSa
                         />
                       </label>
                       <label className="text-xs font-medium">
-                        Motivo da alteração
+                        Motivo da alteracao
                         <FormControl unframed name="reason" className="mission-input mt-1 w-full px-2 py-1.5" value={reasonDrafts[sale.id] || ''} onChange={(event) => setReasonDrafts((current) => ({ ...current, [sale.id]: event.target.value }))} required minLength={3} />
                       </label>
                       <button type="submit" className="mission-btn inline-flex min-h-10 items-center justify-center gap-1 border border-line/80 px-3 py-2 text-xs font-semibold dark:border-shalom-gold/10">
@@ -95,7 +95,7 @@ export function ProductHistoryPanel({ canEditHistoricalCosts = false, onUpdateSa
           </div>
         </div>
       ) : (
-        <p className="mission-muted px-3 py-6 text-sm">Selecione um produto para ver o histórico.</p>
+        <p className="mission-muted px-3 py-6 text-sm">Selecione um produto para ver o historico.</p>
       )}
     </section>
   )

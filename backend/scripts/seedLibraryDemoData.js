@@ -167,7 +167,7 @@ function upsertProduct(product, categoryIds) {
 }
 
 const categories = [
-  { key: 'books', name: 'Livros', description: 'Livros formativos e espiritualidade católica ficticios.' },
+  { key: 'books', name: 'Livros', description: 'Livros formativos e espiritualidade catolica ficticios.' },
   { key: 'shirts', name: 'Camisas', description: 'Camisas e vestuario institucional ficticio.' },
   { key: 'rosaries', name: 'Tercos e Rosarios', description: 'Itens devocionais ficticios para demonstracao.' },
   { key: 'images', name: 'Imagens Religiosas', description: 'Imagens e artigos religiosos ficticios.' },
@@ -178,16 +178,16 @@ const products = [
   {
     key: 'book_prayer',
     category: 'books',
-    name: 'Livro Caminho de Oração Demo',
+    name: 'Livro Caminho de Oracao Demo',
     sku: `${demoSkuPrefix}BOOK-001`,
-    description: 'Livro ficticio de espiritualidade para acompanhar momentos de oração pessoal e grupos de partilha.',
+    description: 'Livro ficticio de espiritualidade para acompanhar momentos de oracao pessoal e grupos de partilha.',
     price: 42.9,
     cost_price: 21.4,
     stock_quantity: 12,
     min_stock: 4,
     active: true,
     published: true,
-    images: [{ url: '/shalom.png', alt_text: 'Capa ficticia do Livro Caminho de Oração Demo' }]
+    images: [{ url: '/shalom.png', alt_text: 'Capa ficticia do Livro Caminho de Oracao Demo' }]
   },
   {
     key: 'book_formation',
@@ -222,7 +222,7 @@ const products = [
     category: 'shirts',
     name: 'Camisa Evento Especial Demo',
     sku: `${demoSkuPrefix}SHIRT-002`,
-    description: 'Modelo ficticio não publicado, usado para avaliar controle interno de catalogo.',
+    description: 'Modelo ficticio nao publicado, usado para avaliar controle interno de catalogo.',
     price: 74.9,
     cost_price: 38,
     stock_quantity: 10,
@@ -262,16 +262,16 @@ const products = [
   {
     key: 'image_family',
     category: 'images',
-    name: 'Imagem Sagrada Família Demo',
+    name: 'Imagem Sagrada Familia Demo',
     sku: `${demoSkuPrefix}IMAGE-001`,
-    description: 'Imagem religiosa ficticia em resina para avaliar fotos, descrição e disponibilidade.',
+    description: 'Imagem religiosa ficticia em resina para avaliar fotos, descricao e disponibilidade.',
     price: 89.9,
     cost_price: 47,
     stock_quantity: 4,
     min_stock: 2,
     active: true,
     published: true,
-    images: [{ url: '/shalom.png', alt_text: 'Imagem ficticia da Sagrada Família' }]
+    images: [{ url: '/shalom.png', alt_text: 'Imagem ficticia da Sagrada Familia' }]
   },
   {
     key: 'image_inactive',
@@ -304,7 +304,7 @@ const products = [
   {
     key: 'bookmark',
     category: 'notebooks',
-    name: 'Marcador de Página Shalom Demo',
+    name: 'Marcador de Pagina Shalom Demo',
     sku: `${demoSkuPrefix}ACC-001`,
     description: 'Acessorio ficticio de baixo valor para testar vendas com multiplos itens.',
     price: 6.5,
@@ -313,7 +313,7 @@ const products = [
     min_stock: 12,
     active: true,
     published: true,
-    images: [{ url: '/shalom.png', alt_text: 'Marcador de página ficticio' }]
+    images: [{ url: '/shalom.png', alt_text: 'Marcador de pagina ficticio' }]
   }
 ];
 
@@ -336,7 +336,7 @@ const sales = [
     time: '16:45:00',
     customer_name: 'Cliente Demo Paulo',
     payment_method: 'cartao',
-    notes: 'Atendimento ficticio após contato pelo WhatsApp.',
+    notes: 'Atendimento ficticio apos contato pelo WhatsApp.',
     items: [
       ['shirt_blue', 1],
       ['rosary_wood', 1]
@@ -435,7 +435,7 @@ function seedLibraryDemo() {
 
   if (!shouldReset && existingMarker?.value === seedVersion) {
     console.log(JSON.stringify({
-      message: 'Demo da Livraria já está atualizado.',
+      message: 'Demo da Livraria ja esta atualizado.',
       dbPath,
       hint: 'Use npm run seed:library:dev -- --reset para recriar os dados ficticios da Livraria.'
     }, null, 2));

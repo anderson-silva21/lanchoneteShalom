@@ -94,7 +94,7 @@ function normalizeNotes(value) {
 
 function requirePrivilegedForNotes(req, res) {
   if (hasRole(req.user, 'admin', 'finance')) return true;
-  res.status(403).json({ message: 'Somente administradores e financeiro podem alterar observações.' });
+  res.status(403).json({ message: 'Somente administradores e financeiro podem alterar observacoes.' });
   return false;
 }
 
@@ -144,10 +144,10 @@ router.get('/sheets', (req, res) => {
 router.get('/:sheet/export', spreadsheetExportRateLimit, async (req, res, next) => {
   try {
     const sheet = sheets[req.params.sheet];
-    if (!sheet) return res.status(404).json({ message: 'Aba não encontrada.' });
+    if (!sheet) return res.status(404).json({ message: 'Aba nao encontrada.' });
 
     const format = String(req.query.format || 'csv').toLowerCase();
-    if (!['csv', 'xlsx', 'pdf'].includes(format)) return res.status(400).json({ message: 'Formato de exportação inválido.' });
+    if (!['csv', 'xlsx', 'pdf'].includes(format)) return res.status(400).json({ message: 'Formato de exportacao invalido.' });
 
     const rows = filterSheetRows(req.params.sheet, db.prepare(sheet.query).all(), req.query);
     const filename = `planilha-${req.params.sheet}.${format}`;
@@ -171,7 +171,7 @@ router.get('/:sheet/export', spreadsheetExportRateLimit, async (req, res, next) 
 
 router.get('/:sheet', (req, res) => {
   const sheet = sheets[req.params.sheet];
-  if (!sheet) return res.status(404).json({ message: 'Aba não encontrada.' });
+  if (!sheet) return res.status(404).json({ message: 'Aba nao encontrada.' });
   return res.json(db.prepare(sheet.query).all());
 });
 
@@ -208,7 +208,7 @@ router.patch('/produtos/:id', requireScreen('products'), (req, res) => {
 
   const nonnegativeColumns = ['cost_price', 'sale_price', 'min_stock'];
   const invalidNumber = nonnegativeColumns.some((column) => params[column] !== undefined && Number(params[column]) < 0);
-  if (invalidNumber || (requestedStock !== null && requestedStock < 0)) return res.status(400).json({ message: 'Valores numericos não podem ser negativos.' });
+  if (invalidNumber || (requestedStock !== null && requestedStock < 0)) return res.status(400).json({ message: 'Valores numericos nao podem ser negativos.' });
   if (params.is_donation === 1) {
     params.cost_price = 0;
     if (!assignments.includes('cost_price = @cost_price')) {
@@ -217,12 +217,12 @@ router.patch('/produtos/:id', requireScreen('products'), (req, res) => {
   }
 
   if (req.body.validade && !/^\d{4}-\d{2}-\d{2}$/.test(String(req.body.validade))) {
-    return res.status(400).json({ message: 'Validade inválida.' });
+    return res.status(400).json({ message: 'Validade invalida.' });
   }
 
   params.id = Number(req.params.id);
   const current = db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(params.id);
-  if (!current) return res.status(404).json({ message: 'Produto não encontrado.' });
+  if (!current) return res.status(404).json({ message: 'Produto nao encontrado.' });
 
   const transaction = db.transaction(() => {
     if (assignments.length) {
@@ -267,13 +267,13 @@ router.patch('/vendas/:id', requireScreen('sales'), (req, res) => {
   if (hasNotesUpdate) {
     if (!requirePrivilegedForNotes(req, res)) return undefined;
     const result = db.prepare('UPDATE sales SET notes = ? WHERE id = ?').run(normalizeNotes(requestedNotes), req.params.id);
-    if (!result.changes) return res.status(404).json({ message: 'Venda não encontrada.' });
+    if (!result.changes) return res.status(404).json({ message: 'Venda nao encontrada.' });
     recordAudit({
       req,
       action: 'spreadsheet.sale.notes.update',
       entityType: 'sale',
       entityId: req.params.id,
-      summary: `Observação atualizada na venda #${req.params.id}`
+      summary: `Observacao atualizada na venda #${req.params.id}`
     });
   }
 
@@ -305,13 +305,13 @@ router.delete('/vendas/:id', requireRole('admin'), (req, res, next) => {
   try {
     const saleId = Number(req.params.id);
     if (!Number.isInteger(saleId) || saleId <= 0) {
-      return res.status(400).json({ message: 'Venda inválida.' });
+      return res.status(400).json({ message: 'Venda invalida.' });
     }
 
     const payload = saleDeleteSchema.parse(req.body || {});
     const expectedConfirmation = `EXCLUIR ${saleId}`;
     if (payload.confirmation !== expectedConfirmation) {
-      return res.status(400).json({ message: `Digite ${expectedConfirmation} para confirmar a exclusão da venda.` });
+      return res.status(400).json({ message: `Digite ${expectedConfirmation} para confirmar a exclusao da venda.` });
     }
 
     const result = deleteSale(saleId, req.user.id);
@@ -343,7 +343,7 @@ router.patch('/movimentacoes/:id', (req, res) => {
   if (!requirePrivilegedForNotes(req, res)) return undefined;
 
   const result = db.prepare('UPDATE inventory_movements SET notes = ? WHERE id = ?').run(normalizeNotes(requestedNotes), req.params.id);
-  if (!result.changes) return res.status(404).json({ message: 'Movimentacao não encontrada.' });
+  if (!result.changes) return res.status(404).json({ message: 'Movimentacao nao encontrada.' });
 
   const movement = db.prepare('SELECT * FROM v_movements_sheet WHERE id = ?').get(req.params.id);
   recordAudit({
@@ -351,7 +351,7 @@ router.patch('/movimentacoes/:id', (req, res) => {
     action: 'spreadsheet.movement.notes.update',
     entityType: 'inventory_movement',
     entityId: req.params.id,
-    summary: `Observação atualizada na movimentacao #${req.params.id}`
+    summary: `Observacao atualizada na movimentacao #${req.params.id}`
   });
   return res.json(movement);
 });

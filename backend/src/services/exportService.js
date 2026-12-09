@@ -78,7 +78,7 @@ async function toLibraryReportXlsxBuffer({ rows = [], summary = {}, top_products
   workbook.created = new Date();
 
   const summarySheet = workbook.addWorksheet('Resumo');
-  addSummaryRows(summarySheet, 'SHALOM STORE - Relatório da Livraria', summary);
+  addSummaryRows(summarySheet, 'SHALOM STORE - Relatorio da Livraria', summary);
   summarySheet.addRow([]);
   summarySheet.addRow(['Periodo', [period.start_date, period.end_date].filter(Boolean).join(' a ') || 'Todos']);
   addRankedTable(summarySheet, 'Produtos mais vendidos', top_products, [
@@ -145,7 +145,7 @@ async function toLibraryStockXlsxBuffer({ rows = [], summary = {} }) {
   workbook.created = new Date();
 
   const summarySheet = workbook.addWorksheet('Resumo');
-  summarySheet.addRow(['SHALOM STORE - Relatório de Estoque da Livraria']);
+  summarySheet.addRow(['SHALOM STORE - Relatorio de Estoque da Livraria']);
   summarySheet.getCell('A1').font = { bold: true, size: 16 };
   summarySheet.addRow([]);
   [
@@ -174,7 +174,7 @@ async function toLibraryStockXlsxBuffer({ rows = [], summary = {} }) {
     ['preco_venda', 'Preco de venda', 16],
     ['valor_potencial', 'Valor potencial', 18],
     ['lucro_potencial', 'Lucro potencial', 18],
-    ['ultima_movimentacao', 'Última movimentacao', 22],
+    ['ultima_movimentacao', 'Ultima movimentacao', 22],
     ['cadastrado_em', 'Cadastrado em', 22]
   ];
   stockSheet.columns = columns.map(([key, header, width]) => ({ key, header, width }));
@@ -228,9 +228,9 @@ function toPdfStream(rows, title) {
 function toLibraryReportPdfStream({ rows = [], summary = {}, top_products = [], seller_performance = [], period = {} }) {
   const doc = new PDFDocument({ margin: 36, size: 'A4', layout: 'landscape' });
   doc.fontSize(16).fillColor('#111').text('SHALOM STORE');
-  doc.fontSize(12).text('Relatório da Livraria');
+  doc.fontSize(12).text('Relatorio da Livraria');
   doc.moveDown(0.4);
-  doc.fontSize(9).fillColor('#555').text(`Período: ${[period.start_date, period.end_date].filter(Boolean).join(' a ') || 'Todos'}`);
+  doc.fontSize(9).fillColor('#555').text(`Periodo: ${[period.start_date, period.end_date].filter(Boolean).join(' a ') || 'Todos'}`);
   doc.text(`Gerado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`);
   doc.moveDown();
 
@@ -271,7 +271,7 @@ function toLibraryReportPdfStream({ rows = [], summary = {}, top_products = [], 
 function toLibraryStockPdfStream({ rows = [], summary = {} }) {
   const doc = new PDFDocument({ margin: 36, size: 'A4', layout: 'landscape' });
   doc.fontSize(16).fillColor('#111').text('SHALOM STORE');
-  doc.fontSize(12).text('Relatório de Estoque da Livraria');
+  doc.fontSize(12).text('Relatorio de Estoque da Livraria');
   doc.moveDown(0.4);
   doc.fontSize(9).fillColor('#555').text(`Gerado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`);
   doc.moveDown();

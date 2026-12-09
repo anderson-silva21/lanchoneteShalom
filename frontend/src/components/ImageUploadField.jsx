@@ -26,9 +26,9 @@ async function validateProductImageFile(file) {
   if (!extensions || !extensions.has(extensionOf(file.name))) {
     return 'Selecione uma imagem JPG, PNG ou WebP.'
   }
-  if (file.size > MAX_PRODUCT_IMAGE_BYTES) return 'A imagem deve ter no máximo 2 MB.'
+  if (file.size > MAX_PRODUCT_IMAGE_BYTES) return 'A imagem deve ter no maximo 2 MB.'
   const header = new Uint8Array(await file.slice(0, 12).arrayBuffer())
-  if (detectedImageType(header) !== file.type) return 'O conteúdo do arquivo não corresponde ao formato da imagem.'
+  if (detectedImageType(header) !== file.type) return 'O conteudo do arquivo nao corresponde ao formato da imagem.'
   return ''
 }
 
@@ -139,7 +139,7 @@ export function ImageUploadField({
           <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl px-4 py-6 text-center">
             {busy ? <LoaderCircle className="animate-spin text-shalom-orange" size={28} /> : <ImagePlus className="text-shalom-orange" size={30} />}
             <span className="mt-2 text-sm font-semibold">{uploading ? 'Enviando imagem...' : checking ? 'Validando imagem...' : 'Arraste uma imagem ou selecione um arquivo'}</span>
-            <span className="mission-muted mt-1 text-xs">JPG, PNG ou WebP, até 2 MB</span>
+            <span className="mission-muted mt-1 text-xs">JPG, PNG ou WebP, ate 2 MB</span>
             <span className="mission-btn mt-3 inline-flex items-center gap-2 border border-shalom-gold/45 px-3 py-2 text-sm font-semibold">
               <Upload size={16} />
               Selecionar imagem

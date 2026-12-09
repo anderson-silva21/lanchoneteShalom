@@ -28,7 +28,7 @@ test.after(() => {
   fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-test('rota da Livraria aplica rate limit antes do handler e não afeta rotas fora do router', async () => {
+test('rota da Livraria aplica rate limit antes do handler e nao afeta rotas fora do router', async () => {
   initDatabase();
   const token = signUser(db.prepare("SELECT * FROM users WHERE username = 'admin'").get());
   const app = express();

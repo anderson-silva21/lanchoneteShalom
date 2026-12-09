@@ -47,7 +47,7 @@ test.after(() => {
   fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-test('catalogo público exibe somente produtos ativos publicados e não vaza custo', () => {
+test('catalogo publico exibe somente produtos ativos publicados e nao vaza custo', () => {
   initDatabase();
   const category = createCategory({ name: 'Livros' });
   const visible = saveProduct({
@@ -81,7 +81,7 @@ test('catalogo público exibe somente produtos ativos publicados e não vaza cus
   assert.equal(products[0].images[0].url, 'https://example.com/livro.jpg');
 });
 
-test('compartilhamento público entrega metadados do produto e preserva UTMs', async () => {
+test('compartilhamento publico entrega metadados do produto e preserva UTMs', async () => {
   initDatabase();
   const category = createCategory({ name: 'Itens compartilhados' });
   const product = saveProduct({
@@ -132,7 +132,7 @@ test('compartilhamento público entrega metadados do produto e preserva UTMs', a
   }
 });
 
-test('cadastro e edição da Livraria armazenam e removem imagem multipart', async () => {
+test('cadastro e edicao da Livraria armazenam e removem imagem multipart', async () => {
   initDatabase();
   const category = createCategory({ name: 'Produtos com upload' });
   const userId = db.prepare(`
@@ -224,13 +224,13 @@ test('editar quantidade pelo catalogo persiste estoque e registra ajuste pela AP
     const { libraryProductPayload, libraryPublicationPayload } = await import('../../frontend/src/utils/libraryProductPayload.js');
     for (const buildPayload of [
       () => libraryPublicationPayload(product),
-      () => libraryProductPayload({ ...product, stock_quantity: '2', description: 'Descrição editada' }, product.stock_quantity)
+      () => libraryProductPayload({ ...product, stock_quantity: '2', description: 'Descricao editada' }, product.stock_quantity)
     ]) {
       createSale({ items: [{ product_id: product.id, quantity: 1 }], payment_method: 'pix' }, { id: userId });
       const movementCount = db.prepare('SELECT COUNT(*) AS total FROM library_inventory_movements WHERE product_id = ?').get(product.id).total;
       const response = await patch(buildPayload());
       assert.equal(response.status, 200);
-      assert.equal((await response.json()).stock_quantity, 1, 'editar publicação ou descrição não deve desfazer a venda');
+      assert.equal((await response.json()).stock_quantity, 1, 'editar publicacao ou descricao nao deve desfazer a venda');
       assert.equal(db.prepare('SELECT stock_quantity FROM library_products WHERE id = ?').get(product.id).stock_quantity, 1);
       assert.equal(db.prepare('SELECT COUNT(*) AS total FROM library_inventory_movements WHERE product_id = ?').get(product.id).total, movementCount);
       const reset = await patch({ stock_quantity: 2 });
@@ -253,7 +253,7 @@ test('editar quantidade pelo catalogo persiste estoque e registra ajuste pela AP
     }
     const countMovements = () => db.prepare('SELECT COUNT(*) AS total FROM library_inventory_movements WHERE product_id = ?').get(product.id).total;
     const count = countMovements();
-    for (const payload of [{ stock_quantity: 0 }, { description: 'Descrição atualizada' }]) {
+    for (const payload of [{ stock_quantity: 0 }, { description: 'Descricao atualizada' }]) {
       const response = await patch(payload);
       assert.equal(response.status, 200);
       assert.equal((await response.json()).stock_quantity, 0);
@@ -267,7 +267,7 @@ test('editar quantidade pelo catalogo persiste estoque e registra ajuste pela AP
   }
 });
 
-test('catalogo público ordena por preco com filtros de busca e categoria', () => {
+test('catalogo publico ordena por preco com filtros de busca e categoria', () => {
   const category = createCategory({ name: 'Ordenacao' });
   saveProduct({
     name: 'Livro Ordenacao Medio',
@@ -408,12 +408,12 @@ test('venda da Livraria rejeita parcelamento em dinheiro ou PIX', () => {
     items: [{ product_id: product.id, quantity: 1 }]
   }, { id: 1 }), (error) => {
     assert.equal(error.status, 400);
-    assert.match(error.message, /não permite parcelamento/);
+    assert.match(error.message, /nao permite parcelamento/);
     return true;
   });
 });
 
-test('Pix parcelado cria recebiveis mensais com centavos exatos e baixa até pago', () => {
+test('Pix parcelado cria recebiveis mensais com centavos exatos e baixa ate pago', () => {
   const category = createCategory({ name: 'Pix Recebiveis' });
   const product = saveProduct({ name: 'Livro Pix Recebiveis', category_id: category.id, sku: 'TEST-PIX-REC', price: 100, cost_price: 30, stock_quantity: 2, min_stock: 0, published: true });
   const sale = createSale({
@@ -449,7 +449,7 @@ test('Dinheiro parcelado exige cliente e contato e faz rollback completo', () =>
   assert.equal(sale.installment_plan.financial_status, 'unpaid');
 })
 
-test('parcelas vencidas são derivadas e cancelamento preserva parcela paga', () => {
+test('parcelas vencidas sao derivadas e cancelamento preserva parcela paga', () => {
   const category = createCategory({ name: 'Recebiveis Vencidos' });
   const product = saveProduct({ name: 'Livro Vencido', category_id: category.id, sku: 'TEST-OVERDUE', price: 80, cost_price: 25, stock_quantity: 2, min_stock: 0, published: true });
   const sale = createSale({ customer_name: 'Ana Cliente', customer_contact: '5512977777777', payment_method: 'pix', receivable_installments: 2, first_due_date: '2020-01-10', first_installment_paid: true, idempotency_key: 'overdue-receivable-001', items: [{ product_id: product.id, quantity: 1 }] }, { id: 1 });
@@ -461,7 +461,7 @@ test('parcelas vencidas são derivadas e cancelamento preserva parcela paga', ()
   assert.equal(getInstallmentPlan(cancelled.id).installments.length, 2);
 })
 
-test('carrinho assistido cria referencia pública, não baixa estoque e usa round-robin persistido', () => {
+test('carrinho assistido cria referencia publica, nao baixa estoque e usa round-robin persistido', () => {
   const category = createCategory({ name: 'Round Robin' });
   const product = saveProduct({
     name: 'Livro Round Robin',
@@ -510,10 +510,10 @@ test('carrinho assistido cria referencia pública, não baixa estoque e usa roun
   assert.equal(db.prepare('SELECT stock_quantity FROM library_products WHERE id = ?').get(product.id).stock_quantity, 10);
 });
 
-test('geracao de referencia pública mantém formato e funciona em criacoes repetidas', () => {
-  const category = createCategory({ name: 'Referencia Pública' });
+test('geracao de referencia publica mantem formato e funciona em criacoes repetidas', () => {
+  const category = createCategory({ name: 'Referencia Publica' });
   const product = saveProduct({
-    name: 'Livro Referencia Pública',
+    name: 'Livro Referencia Publica',
     category_id: category.id,
     price: 24,
     cost_price: 8,
@@ -521,7 +521,7 @@ test('geracao de referencia pública mantém formato e funciona em criacoes repe
     min_stock: 1,
     published: true
   });
-  saveSeller({ display_name: 'Seller Referencia Pública', whatsapp_phone: '5581999000301', active: true, eligible: true });
+  saveSeller({ display_name: 'Seller Referencia Publica', whatsapp_phone: '5581999000301', active: true, eligible: true });
 
   const references = new Set();
   for (let index = 0; index < 20; index += 1) {
@@ -538,7 +538,7 @@ test('geracao de referencia pública mantém formato e funciona em criacoes repe
   assert.equal(references.size, 20);
 });
 
-test('carrinho assistido persiste dados do cliente e não vaza no DTO público', () => {
+test('carrinho assistido persiste dados do cliente e nao vaza no DTO publico', () => {
   const category = createCategory({ name: 'Cliente Identificado' });
   const product = saveProduct({
     name: 'Livro Cliente Identificado',
@@ -568,7 +568,7 @@ test('carrinho assistido persiste dados do cliente e não vaza no DTO público',
   assert.equal(Object.hasOwn(publicRequest, 'customer_contact'), false);
 });
 
-test('round-robin pula vendedor inativo e preserva carrinho sem vendedor quando não ha elegiveis', () => {
+test('round-robin pula vendedor inativo e preserva carrinho sem vendedor quando nao ha elegiveis', () => {
   const category = createCategory({ name: 'Sem vendedor' });
   const product = saveProduct({
     name: 'Caderno Sem Vendedor',
@@ -633,7 +633,7 @@ test('conversao de carrinho assistido reutiliza venda, baixa estoque uma vez e b
   assert.equal(db.prepare('SELECT status FROM library_assisted_requests WHERE public_reference = ?').get(request.reference).status, 'completed');
 });
 
-test('admin pode reatribuir e histórico de atribuição e preservado', () => {
+test('admin pode reatribuir e historico de atribuicao e preservado', () => {
   const category = createCategory({ name: 'Reatribuicao' });
   const product = saveProduct({
     name: 'Imagem Reatribuicao',
@@ -661,8 +661,8 @@ test('admin pode reatribuir e histórico de atribuição e preservado', () => {
   assert.equal(Array.isArray(monitoring.sellers), true);
 });
 
-test('remoção apaga vendedor sem histórico e limpa referencia da rotacao', () => {
-  const seller = saveSeller({ display_name: 'Seller Sem Histórico', whatsapp_phone: '5581999000201', active: true, eligible: true });
+test('remocao apaga vendedor sem historico e limpa referencia da rotacao', () => {
+  const seller = saveSeller({ display_name: 'Seller Sem Historico', whatsapp_phone: '5581999000201', active: true, eligible: true });
   db.prepare(`
     INSERT INTO library_round_robin_state (id, last_seller_id)
     VALUES (1, ?)
@@ -676,13 +676,13 @@ test('remoção apaga vendedor sem histórico e limpa referencia da rotacao', ()
   assert.equal(db.prepare('SELECT last_seller_id FROM library_round_robin_state WHERE id = 1').get().last_seller_id, null);
 });
 
-test('remoção arquiva vendedor com histórico, preserva atribuicoes e remove da rotacao', () => {
+test('remocao arquiva vendedor com historico, preserva atribuicoes e remove da rotacao', () => {
   db.prepare('UPDATE library_sellers SET active = 0, eligible = 0 WHERE archived_at IS NULL').run();
   db.prepare('UPDATE library_round_robin_state SET last_seller_id = NULL WHERE id = 1').run();
 
-  const category = createCategory({ name: 'Remoção Historica' });
+  const category = createCategory({ name: 'Remocao Historica' });
   const product = saveProduct({
-    name: 'Livro Remoção Historica',
+    name: 'Livro Remocao Historica',
     category_id: category.id,
     price: 44,
     cost_price: 16,
@@ -690,13 +690,13 @@ test('remoção arquiva vendedor com histórico, preserva atribuicoes e remove d
     min_stock: 1,
     published: true
   });
-  const archivedSeller = saveSeller({ display_name: 'Seller Com Histórico', whatsapp_phone: '5581999000202', active: true, eligible: true });
-  const activeSeller = saveSeller({ display_name: 'Seller Remoção Ativo', whatsapp_phone: '5581999000203', active: true, eligible: true });
+  const archivedSeller = saveSeller({ display_name: 'Seller Com Historico', whatsapp_phone: '5581999000202', active: true, eligible: true });
+  const activeSeller = saveSeller({ display_name: 'Seller Remocao Ativo', whatsapp_phone: '5581999000203', active: true, eligible: true });
   db.prepare('UPDATE library_sellers SET active = 0, eligible = 0 WHERE id NOT IN (?, ?)').run(archivedSeller.id, activeSeller.id);
 
   const request = createAssistedRequest({
     idempotency_key: 'cart-remove-history-001',
-    customer_name: 'Cliente Histórico',
+    customer_name: 'Cliente Historico',
     customer_contact: '5581999880202',
     items: [{ product_id: product.id, quantity: 1 }]
   });
@@ -726,13 +726,13 @@ test('remoção arquiva vendedor com histórico, preserva atribuicoes e remove d
   assert.equal(nextRequest.seller.display_name, activeSeller.display_name);
 });
 
-test('remoção com atendimento ativo arquiva vendedor e mantém carrinho atribuido', () => {
+test('remocao com atendimento ativo arquiva vendedor e mantem carrinho atribuido', () => {
   db.prepare('UPDATE library_sellers SET active = 0, eligible = 0 WHERE archived_at IS NULL').run();
   db.prepare('UPDATE library_round_robin_state SET last_seller_id = NULL WHERE id = 1').run();
 
-  const category = createCategory({ name: 'Remoção Ativa' });
+  const category = createCategory({ name: 'Remocao Ativa' });
   const product = saveProduct({
-    name: 'Terco Remoção Ativa',
+    name: 'Terco Remocao Ativa',
     category_id: category.id,
     price: 28,
     cost_price: 9,
@@ -758,7 +758,7 @@ test('remoção com atendimento ativo arquiva vendedor e mantém carrinho atribu
   assert.equal(storedRequest.seller.display_name, seller.display_name);
 });
 
-test('perfil não autorizado não remove vendedor pela API', async () => {
+test('perfil nao autorizado nao remove vendedor pela API', async () => {
   initDatabase();
   const seller = saveSeller({ display_name: 'Seller Protegido API', whatsapp_phone: '5581999000205', active: true, eligible: true });
   const userId = db.prepare(`
@@ -789,7 +789,7 @@ test('perfil não autorizado não remove vendedor pela API', async () => {
   }
 });
 
-test('carrinho rejeita produto inativo ou não publicado', () => {
+test('carrinho rejeita produto inativo ou nao publicado', () => {
   const category = createCategory({ name: 'Bloqueado' });
   const product = saveProduct({
     name: 'Livro Oculto',
@@ -813,10 +813,10 @@ test('carrinho rejeita produto inativo ou não publicado', () => {
   });
 });
 
-test('carrinho exige identificação válida do cliente e aceita registros antigos sem dados', () => {
-  const category = createCategory({ name: 'Cliente Obrigatório' });
+test('carrinho exige identificacao valida do cliente e aceita registros antigos sem dados', () => {
+  const category = createCategory({ name: 'Cliente Obrigatorio' });
   const product = saveProduct({
-    name: 'Livro Cliente Obrigatório',
+    name: 'Livro Cliente Obrigatorio',
     category_id: category.id,
     sku: 'TEST-CUSTOMER-REQ',
     price: 22,
@@ -869,9 +869,9 @@ test('dashboard financeiro calcula receita, custo, lucro e estoque atual da Livr
 });
 
 test('dashboard avancado e planilha filtram vendas da Livraria sem misturar Lanchonete', () => {
-  const category = createCategory({ name: 'Relatórios Livraria' });
+  const category = createCategory({ name: 'Relatorios Livraria' });
   const product = saveProduct({
-    name: 'Livro Relatório Livraria',
+    name: 'Livro Relatorio Livraria',
     category_id: category.id,
     sku: 'TEST-REPORT-LIB',
     price: 40,
@@ -881,24 +881,24 @@ test('dashboard avancado e planilha filtram vendas da Livraria sem misturar Lanc
     published: true
   });
   const sale = createSale({
-    customer_name: 'Cliente Relatório',
+    customer_name: 'Cliente Relatorio',
     payment_method: 'pix',
     idempotency_key: 'sale-report-library-001',
     items: [{ product_id: product.id, quantity: 2 }]
   }, { id: 1 });
   const dashboard = getDashboard({ startDate: String(sale.created_at).slice(0, 10), endDate: String(sale.created_at).slice(0, 10) });
-  const sheet = getLibrarySpreadsheet({ q: 'Livro Relatório Livraria', page_size: 10 });
+  const sheet = getLibrarySpreadsheet({ q: 'Livro Relatorio Livraria', page_size: 10 });
 
   assert.equal(sheet.rows.length, 1);
   assert.equal(sheet.summary.revenue, 80);
   assert.equal(sheet.summary.cost, 30);
   assert.equal(sheet.summary.gross_profit, 50);
   assert.equal(sheet.summary.sales_count, 1);
-  assert.equal(dashboard.top_products.some((item) => item.product_name === 'Livro Relatório Livraria'), true);
+  assert.equal(dashboard.top_products.some((item) => item.product_name === 'Livro Relatorio Livraria'), true);
   assert.equal(sheet.rows.every((row) => row.produto.includes('Livraria')), true);
 });
 
-test('planilha de estoque da Livraria calcula valores e filtra sem estoque mínimo', () => {
+test('planilha de estoque da Livraria calcula valores e filtra sem estoque minimo', () => {
   const category = createCategory({ name: 'Estoque Planilha' });
   const product = saveProduct({
     name: 'Livro Estoque Planilha',
@@ -935,7 +935,7 @@ test('planilha de estoque da Livraria calcula valores e filtra sem estoque míni
   assert.equal(zeroStock.rows.some((item) => item.produto === 'Livro Sem Estoque Planilha'), true);
 });
 
-test('financeiro visualiza cliente e contato dos atendimentos mas não edita', async () => {
+test('financeiro visualiza cliente e contato dos atendimentos mas nao edita', async () => {
   const category = createCategory({ name: 'Financeiro Atendimento' });
   const product = saveProduct({
     name: 'Livro Financeiro Atendimento',

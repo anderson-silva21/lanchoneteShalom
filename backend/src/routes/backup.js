@@ -87,7 +87,7 @@ router.post('/:file/restore', backupRateLimit, async (req, res, next) => {
     const result = await restoreBackup(req.params.file);
     res.json({
       ...result,
-      message: 'Backup restaurado. O backend será reiniciado para carregar o banco restaurado.'
+      message: 'Backup restaurado. O backend sera reiniciado para carregar o banco restaurado.'
     });
 
     setTimeout(() => {

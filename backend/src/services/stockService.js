@@ -31,7 +31,7 @@ function normalizePrice(value, message) {
 
 function getProduct(productId) {
   const product = db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(productId);
-  if (!product) throw createHttpError('Produto não encontrado.', 404);
+  if (!product) throw createHttpError('Produto nao encontrado.', 404);
   return product;
 }
 
@@ -45,7 +45,7 @@ function getBatch(batchId, productId) {
   `);
   const batch = productId ? statement.get(batchId, productId) : statement.get(batchId);
 
-  if (!batch) throw createHttpError('Lote não encontrado.', 404);
+  if (!batch) throw createHttpError('Lote nao encontrado.', 404);
   return batch;
 }
 
@@ -136,12 +136,12 @@ function addStock({
   const product = getProduct(productId);
 
   const quantityToAdd = roundQuantity(quantity);
-  if (quantityToAdd <= 0) throw createHttpError('Quantidade inválida.', 400);
+  if (quantityToAdd <= 0) throw createHttpError('Quantidade invalida.', 400);
   const hasDonationFlag = isDonation !== undefined && isDonation !== null && isDonation !== '';
   const normalizedDonationFlag = String(isDonation).trim().toLowerCase();
   const shouldMarkDonation = isDonation === true || isDonation === 1 || ['1', 'true', 'sim', 'yes'].includes(normalizedDonationFlag);
-  const nextCostPrice = normalizePrice(costPrice, 'Custo inválido.');
-  const nextSalePrice = normalizePrice(salePrice, 'Preco de venda inválido.');
+  const nextCostPrice = normalizePrice(costPrice, 'Custo invalido.');
+  const nextSalePrice = normalizePrice(salePrice, 'Preco de venda invalido.');
 
   const quantityBefore = getProductTotal(productId);
   let batch;
@@ -201,9 +201,9 @@ function removeStockFromBatch({
   const batch = getBatch(batchId, productId);
   const quantityToRemove = roundQuantity(quantity);
 
-  if (quantityToRemove <= 0) throw createHttpError('Quantidade inválida.', 400);
+  if (quantityToRemove <= 0) throw createHttpError('Quantidade invalida.', 400);
   if (roundQuantity(batch.quantity_available) < quantityToRemove) {
-    throw createHttpError('Lote não possui saldo suficiente.', 400);
+    throw createHttpError('Lote nao possui saldo suficiente.', 400);
   }
 
   const quantityBefore = getProductTotal(productId);
@@ -256,11 +256,11 @@ function consumeStockFefo({
 }) {
   const product = getProduct(productId);
   const quantityToConsume = roundQuantity(quantity);
-  if (quantityToConsume <= 0) throw createHttpError('Quantidade inválida.', 400);
+  if (quantityToConsume <= 0) throw createHttpError('Quantidade invalida.', 400);
 
   const totalAvailable = getProductTotal(productId);
   if (totalAvailable < quantityToConsume) {
-    throw createHttpError(`${product.name} não possui estoque suficiente.`, 400);
+    throw createHttpError(`${product.name} nao possui estoque suficiente.`, 400);
   }
 
   let remaining = quantityToConsume;
@@ -303,7 +303,7 @@ function consumeStockFefo({
   }
 
   if (remaining > 0) {
-    throw createHttpError(`${product.name} não possui estoque suficiente.`, 400);
+    throw createHttpError(`${product.name} nao possui estoque suficiente.`, 400);
   }
 
   syncProductStock(productId);
@@ -324,10 +324,10 @@ function setProductStock({
   const currentQuantity = getProductTotal(productId);
   const nextQuantity = roundQuantity(physicalQuantity);
 
-  if (nextQuantity < 0) throw createHttpError('Quantidade inválida.', 400);
+  if (nextQuantity < 0) throw createHttpError('Quantidade invalida.', 400);
 
   if (expectedQuantity !== undefined && !sameQuantity(currentQuantity, expectedQuantity)) {
-    throw createHttpError('O estoque mudou desde a última leitura.', 409, {
+    throw createHttpError('O estoque mudou desde a ultima leitura.', 409, {
       product_id: productId,
       expected_stock_quantity: roundQuantity(expectedQuantity),
       current_stock_quantity: currentQuantity
@@ -444,7 +444,7 @@ function updateBatch({ batchId, expirationDate, quantityAvailable, userId = null
   const nextQuantityAvailable = hasQuantityAvailable ? roundQuantity(quantityAvailable) : roundQuantity(batch.quantity_available);
 
   if (!Number.isFinite(nextQuantityAvailable) || nextQuantityAvailable < 0) {
-    throw createHttpError('Quantidade inválida.', 400);
+    throw createHttpError('Quantidade invalida.', 400);
   }
 
   const quantityBefore = getProductTotal(batch.product_id);

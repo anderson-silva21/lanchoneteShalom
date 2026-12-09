@@ -36,6 +36,6 @@ test('limpar draft remove apenas o atendimento informado', () => {
 test('contato do cliente e formatado com fallback para legado sem telefone', () => {
   assert.equal(formatLibraryCustomerContact('5581999998888'), '+55 81 99999-8888')
   assert.equal(formatLibraryCustomerContact('81999998888'), '+55 81 99999-8888')
-  assert.equal(formatLibraryCustomerContact(''), 'Contato não informado')
-  assert.equal(formatLibraryCustomerContact(null), 'Contato não informado')
+  assert.equal(formatLibraryCustomerContact(''), 'Contato nao informado')
+  assert.equal(formatLibraryCustomerContact(null), 'Contato nao informado')
 })

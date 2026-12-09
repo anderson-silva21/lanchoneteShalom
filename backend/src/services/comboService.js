@@ -60,7 +60,7 @@ function validateComboItems(payload) {
   const getProduct = db.prepare('SELECT id, sale_price, stock_quantity FROM products WHERE id = ? AND active = 1');
   const products = payload.items.map((item) => {
     const product = getProduct.get(item.product_id);
-    if (!product) throw createHttpError('Um dos produtos do combo não foi encontrado.', 404);
+    if (!product) throw createHttpError('Um dos produtos do combo nao foi encontrado.', 404);
     return { ...product, quantity: Number(item.quantity) };
   });
   const regularPrice = products.reduce((sum, product) => sum + Number(product.sale_price || 0) * product.quantity, 0);
@@ -96,7 +96,7 @@ function createCombo(payload, userId) {
 const updateComboTransaction = db.transaction((id, payload) => {
   const comboId = Number(id);
   const current = db.prepare('SELECT * FROM combos WHERE id = ?').get(comboId);
-  if (!current) throw createHttpError('Combo não encontrado.', 404);
+  if (!current) throw createHttpError('Combo nao encontrado.', 404);
   validateComboItems(payload);
   db.prepare(`
     UPDATE combos SET name = ?, sale_price = ?, is_promotion = ?, expires_at = ?, active = ?
@@ -115,12 +115,12 @@ function updateCombo(id, payload) {
 const deleteComboTransaction = db.transaction((id) => {
   const comboId = Number(id);
   if (!Number.isInteger(comboId) || comboId <= 0) {
-    throw createHttpError('Combo inválido.', 400);
+    throw createHttpError('Combo invalido.', 400);
   }
 
   const combo = db.prepare('SELECT * FROM combos WHERE id = ? AND active = 1').get(comboId);
   if (!combo) {
-    throw createHttpError('Combo ativo não encontrado.', 404);
+    throw createHttpError('Combo ativo nao encontrado.', 404);
   }
 
   const sales = db.prepare('SELECT COUNT(*) AS total FROM sale_items WHERE combo_id = ?').get(comboId);

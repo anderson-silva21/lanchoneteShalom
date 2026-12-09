@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 
-test('a rota registrada no servidor gera Pix e rejeita entradas inválidas', async (t) => {
+test('a rota registrada no servidor gera Pix e rejeita entradas invalidas', async (t) => {
   const source = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
   const routePath = source.match(/const pixRoutes = require\('([^']+)'\)/)[1];
   const app = express();
@@ -24,20 +24,19 @@ test('a rota registrada no servidor gera Pix e rejeita entradas inválidas', asy
   assert.equal(response.status, 200);
   const { payload, txid } = await response.json();
   assert.equal(txid, '***');
-  const payloadBytes = Buffer.from(payload, 'utf8');
   const fields = {};
   let offset = 0;
-  while (offset < payloadBytes.length) {
-    const id = payloadBytes.toString('ascii', offset, offset + 2);
-    const length = Number(payloadBytes.toString('ascii', offset + 2, offset + 4));
+  while (offset < payload.length) {
+    const id = payload.slice(offset, offset + 2);
+    const length = Number(payload.slice(offset + 2, offset + 4));
     assert.ok(Number.isInteger(length) && length >= 0);
-    fields[id] = payloadBytes.toString('utf8', offset + 4, offset + 4 + length);
+    fields[id] = payload.slice(offset + 4, offset + 4 + length);
     offset += 4 + length;
   }
-  assert.equal(offset, payloadBytes.length);
+  assert.equal(offset, payload.length);
   assert.equal(fields['54'], '12.34');
   assert.equal(fields['26'], '0014br.gov.bcb.pix0137financeirosaojosecampos@comshalom.org');
-  assert.equal(fields['59'], 'COMUNIDADE CATÓLICA SHALOM');
+  assert.equal(fields['59'], 'COMUNIDADE CATOLICA SHALOM');
   assert.equal(fields['60'], 'FORTALEZA');
   assert.equal(fields['62'], `05${String(txid.length).padStart(2, '0')}${txid}`);
   let crc = 0xffff;

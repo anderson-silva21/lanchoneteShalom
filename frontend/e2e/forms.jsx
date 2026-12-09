@@ -20,14 +20,14 @@ export function Fields() {
   return <main className="mx-auto max-w-lg p-4">
     <ValidatedForm className="grid gap-4" onSubmit={(event) => {
       event.preventDefault()
-      if (draft.name === 'Duplicado') reportFormError(event.currentTarget, { payload: { issues: [{ path: ['name'], code: 'custom', message: 'Este nome já existe. Escolha outro.' }, { path: ['images', 0, 'url'], code: 'invalid_format', format: 'url' }] } })
+      if (draft.name === 'Duplicado') reportFormError(event.currentTarget, { payload: { issues: [{ path: ['name'], code: 'custom', message: 'Este nome ja existe. Escolha outro.' }, { path: ['images', 0, 'url'], code: 'invalid_format', format: 'url' }] } })
       else setSaved(true)
     }}>
       <label>Nome<FormControl unframed name="name" className="mission-input w-full p-2" required minLength={2} {...field('name')} /></label>
       <label>Categoria<FormControl unframed as="select" name="category" className="mission-input w-full p-2" required {...field('category')}><option value="">Selecione</option><option value="Livros">Livros</option></FormControl></label>
       <label>Quantidade<FormControl unframed name="quantity" type="number" min="0.001" step="0.001" required className="mission-input w-full p-2" {...field('quantity')} /></label>
       <label>Imagem<FormControl unframed name="images.0.url" type="url" data-format="http-url" className="mission-input w-full p-2" aria-describedby="image-hint" {...field('image')} /><span id="image-hint">URL da imagem</span></label>
-      <label>Observação<FormControl unframed as="textarea" name="notes" className="mission-input w-full p-2" {...field('notes')} /></label>
+      <label>Observacao<FormControl unframed as="textarea" name="notes" className="mission-input w-full p-2" {...field('notes')} /></label>
       <button type="submit">Salvar</button>
       {saved ? <p role="status">Salvo</p> : null}
     </ValidatedForm>
@@ -56,7 +56,7 @@ export function Workspace() {
     creation={{ draft: product, setDraft: setProduct }}
     stock={{ adjustment, setAdjustment, movementMode: 'adjustment_out', movementBatches: [{ id: 1, quantity_available: 3, unit: 'unidade' }], needsMovementBatch: true }}
     permissions={{}} ui={{ detailMode: screen === 'create-product' ? 'create' : 'product', mobileContextOpen: true, productSection: section }}
-    actions={{ onSelectSection: setSection, onChangeProduct: (_id, field, value) => setProduct((current) => ({ ...current, [field]: value })), onSaveProduct: (_product, form) => reportFormError(form, { payload: { issues: [{ path: ['unit'], code: 'custom', message: 'Esta unidade não esta disponivel.' }] } }), onCreateProduct: (event) => { event.preventDefault(); reportFormError(event.currentTarget, { payload: { issues: [{ path: ['name'], code: 'custom', message: 'Este produto já esta cadastrado.' }] } }) }, onCreateMovement: (event) => { event.preventDefault(); event.currentTarget.dataset.saved = 'true' } }}
+    actions={{ onSelectSection: setSection, onChangeProduct: (_id, field, value) => setProduct((current) => ({ ...current, [field]: value })), onSaveProduct: (_product, form) => reportFormError(form, { payload: { issues: [{ path: ['unit'], code: 'custom', message: 'Esta unidade nao esta disponivel.' }] } }), onCreateProduct: (event) => { event.preventDefault(); reportFormError(event.currentTarget, { payload: { issues: [{ path: ['name'], code: 'custom', message: 'Este produto ja esta cadastrado.' }] } }) }, onCreateMovement: (event) => { event.preventDefault(); event.currentTarget.dataset.saved = 'true' } }}
   />
 }
 const fail = async () => { throw Object.assign(new Error('Confira os dados.'), { payload: { fieldErrors: { current_password: 'Confira a senha temporaria informada.' } } }) }

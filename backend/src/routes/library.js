@@ -407,7 +407,7 @@ router.get('/installment-plans', libraryOperationalRateLimit, authenticate, requ
 
 router.get('/installment-plans/:id', libraryOperationalRateLimit, authenticate, requirePermission('library:finance'), (req, res) => {
   const plan = getInstallmentPlan(req.params.id);
-  if (!plan) return res.status(404).json({ message: 'Plano de parcelas não encontrado.' });
+  if (!plan) return res.status(404).json({ message: 'Plano de parcelas nao encontrado.' });
   return res.json(plan);
 });
 
@@ -475,7 +475,7 @@ router.get('/spreadsheet/export', libraryOperationalRateLimit, authenticate, req
         : toLibraryReportPdfStream({ ...exportData, period })).pipe(res);
     }
 
-    return res.status(400).json({ message: 'Formato inválido.' });
+    return res.status(400).json({ message: 'Formato invalido.' });
   } catch (error) {
     return next(error);
   }
@@ -483,7 +483,7 @@ router.get('/spreadsheet/export', libraryOperationalRateLimit, authenticate, req
 
 router.get('/sales/:id', libraryOperationalRateLimit, authenticate, requirePermission('library:read'), (req, res) => {
   const sale = getSaleById(req.params.id);
-  if (!sale) return res.status(404).json({ message: 'Venda da Livraria não encontrada.' });
+  if (!sale) return res.status(404).json({ message: 'Venda da Livraria nao encontrada.' });
   return res.json(sale);
 });
 

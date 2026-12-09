@@ -89,7 +89,7 @@ function DeleteProductModal({ product, confirmation, deleting, onConfirmationCha
         <div className="flex items-start justify-between gap-3 border-b border-line/80 p-4 dark:border-shalom-gold/10">
           <div>
             <h2 id="delete-product-title" className="font-display text-lg font-semibold text-shalom-wine dark:text-rose-100">Excluir produto</h2>
-            <p className="mission-muted mt-1 text-sm">O produto será inativado e o histórico de vendas e movimentacoes será preservado.</p>
+            <p className="mission-muted mt-1 text-sm">O produto sera inativado e o historico de vendas e movimentacoes sera preservado.</p>
           </div>
           <button type="button" className="mission-btn border border-line/80 bg-white/70 p-2 dark:border-shalom-gold/10 dark:bg-white/10" onClick={onClose} aria-label="Fechar">
             <X size={18} />
@@ -103,7 +103,7 @@ function DeleteProductModal({ product, confirmation, deleting, onConfirmationCha
               <dd className="mt-1 font-semibold">{product.name}</dd>
             </div>
             <div className="rounded-xl bg-shalom-mist/70 p-3 dark:bg-white/10">
-              <dt className="mission-muted">Código</dt>
+              <dt className="mission-muted">Codigo</dt>
               <dd className="mt-1 font-semibold">{product.internal_code || '-'}</dd>
             </div>
             <div className="rounded-xl bg-shalom-mist/70 p-3 dark:bg-white/10">
@@ -117,7 +117,7 @@ function DeleteProductModal({ product, confirmation, deleting, onConfirmationCha
           </dl>
 
           <label className="block text-sm font-medium">
-            Confirmação
+            Confirmacao
             <FormControl unframed name="confirmation"
               className="mission-input mt-2 w-full px-3 py-2.5"
               value={confirmation}
@@ -344,7 +344,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
       cost_price: draft.is_donation ? 0 : draft.cost_price
     }
     if (nonnegativeProductFields.some((field) => Number(productDraft[field]) < 0)) {
-      setMessage('Valores numericos não podem ser negativos.')
+      setMessage('Valores numericos nao podem ser negativos.')
       return
     }
     try {
@@ -369,7 +369,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
       cost_price: product.is_donation ? 0 : product.cost_price
     }
     if (nonnegativeProductFields.some((field) => Number(productPayload[field]) < 0)) {
-      setMessage('Valores numericos não podem ser negativos.')
+      setMessage('Valores numericos nao podem ser negativos.')
       return
     }
     try {
@@ -442,7 +442,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
       ].find(([field]) => adjustment[field] !== '' && (!Number.isFinite(Number(adjustment[field])) || Number(adjustment[field]) < 0))
 
       if (invalidPriceField) {
-        setMessage(`O ${invalidPriceField[1]} deve ser um número maior ou igual a zero.`)
+        setMessage(`O ${invalidPriceField[1]} deve ser um numero maior ou igual a zero.`)
         return
       }
     }
@@ -501,7 +501,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
     setMessage('')
     const quantityAvailable = Number(batch.quantity_available)
     if (!Number.isFinite(quantityAvailable) || quantityAvailable < 0) {
-      setMessage('A quantidade do lote deve ser um número maior ou igual a zero.')
+      setMessage('A quantidade do lote deve ser um numero maior ou igual a zero.')
       return
     }
     try {
@@ -526,7 +526,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
     try {
       await api.updateProductPosVisibility(product.id, visible)
       onChanged()
-      setMessage(`${product.name} ${visible ? 'será exibido' : 'foi ocultado'} no PDV.`)
+      setMessage(`${product.name} ${visible ? 'sera exibido' : 'foi ocultado'} no PDV.`)
     } catch (err) {
       setProducts((current) => current.map((item) => item.id === product.id ? { ...item, visible_in_pos: previous ? 1 : 0 } : item))
       setMessage(err.message)
@@ -537,12 +537,12 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
     setMessage('')
     const unitCost = Number(nextUnitCost)
     if (!Number.isFinite(unitCost) || unitCost < 0) {
-      setMessage('O custo da venda deve ser um número maior ou igual a zero.')
+      setMessage('O custo da venda deve ser um numero maior ou igual a zero.')
       return
     }
 
     if (String(reason || '').trim().length < 3) {
-      setMessage('Informe o motivo da alteração do custo histórico.')
+      setMessage('Informe o motivo da alteracao do custo historico.')
       return
     }
 
@@ -553,7 +553,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
       })
       if (selectedProductId) setProductHistory(await api.productHistory(selectedProductId))
       onChanged()
-      setMessage('Custo histórico da venda corrigido.')
+      setMessage('Custo historico da venda corrigido.')
     } catch (err) {
       reportFormError(validationForm, err)
       setMessage(err.message)
@@ -767,7 +767,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
         <div className="mission-panel min-w-0 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-lg font-semibold">{setupMode ? 'Itens do inventário' : 'Cadastro de produtos'}</h2>
+              <h2 className="font-display text-lg font-semibold">{setupMode ? 'Itens do inventario' : 'Cadastro de produtos'}</h2>
               <p className="mission-muted text-sm">{filtered.length} itens ativos</p>
             </div>
             <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
@@ -951,7 +951,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
                     className="mission-input mt-1 min-h-36 w-full px-3 py-2 font-mono text-xs"
                     value={importCsv}
                     onChange={(event) => setImportCsv(event.target.value)}
-                    placeholder="produto;categoria;unidade;quantidade;custo;doacao;venda;mínimo;fornecedor;validade"
+                    placeholder="produto;categoria;unidade;quantidade;custo;doacao;venda;minimo;fornecedor;validade"
                   />
                 </label>
               </div>
@@ -992,7 +992,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
                 <FormControl unframed name="supplier" className="mission-input mt-1 w-full px-3 py-2" value={draft.supplier} onChange={(event) => setDraft({ ...draft, supplier: event.target.value })} />
               </label>
               <ImageUploadField currentImageUrl={draft.image_removed ? '' : draft.image_url} selectedFile={draft.image_file} uploading={savingProductId === 'new'} onSelect={(file) => setDraft({ ...draft, image_file: file, image_removed: false })} onRemove={() => setDraft({ ...draft, image_file: null, image_url: '', image_removed: true })} />
-              {canManagePosVisibility && Number(draft.sale_price) > 0 ? <label className="flex items-center justify-between gap-3 rounded-xl border border-line/80 px-3 py-2 text-sm font-medium dark:border-shalom-gold/10"><span><span className="block">Exibir no PDV</span><span className="mission-muted block text-xs font-normal">Ocultar não remove estoque ou histórico.</span></span><FormControl unframed type="checkbox" className="h-5 w-5 accent-shalom-orange" checked={Boolean(draft.visible_in_pos)} onChange={(event) => setDraft({ ...draft, visible_in_pos: event.target.checked })} /></label> : canManagePosVisibility ? <p className="mission-muted text-sm">Informe um preco de venda para habilitar este produto no PDV.</p> : null}
+              {canManagePosVisibility && Number(draft.sale_price) > 0 ? <label className="flex items-center justify-between gap-3 rounded-xl border border-line/80 px-3 py-2 text-sm font-medium dark:border-shalom-gold/10"><span><span className="block">Exibir no PDV</span><span className="mission-muted block text-xs font-normal">Ocultar nao remove estoque ou historico.</span></span><FormControl unframed type="checkbox" className="h-5 w-5 accent-shalom-orange" checked={Boolean(draft.visible_in_pos)} onChange={(event) => setDraft({ ...draft, visible_in_pos: event.target.checked })} /></label> : canManagePosVisibility ? <p className="mission-muted text-sm">Informe um preco de venda para habilitar este produto no PDV.</p> : null}
               <label className="flex items-center justify-between gap-3 rounded-xl border border-line/80 px-3 py-2 text-sm font-medium dark:border-shalom-gold/10">
                 <span>Produto recebido por doacao</span>
                 <FormControl unframed type="checkbox" className="h-4 w-4 accent-shalom-orange" checked={Boolean(draft.is_donation)} onChange={(event) => setDraft({ ...draft, is_donation: event.target.checked, cost_price: event.target.checked ? 0 : draft.cost_price })} />
@@ -1117,7 +1117,7 @@ export function ProductManager({ refreshKey, onChanged = () => {}, intent, setup
               </label>
             ) : null}
             <label className="mt-3 block text-sm font-medium">
-              Observação
+              Observacao
               <FormControl unframed name="notes" className="mission-input mt-1 w-full px-3 py-2" value={adjustment.notes} onChange={(event) => setAdjustment({ ...adjustment, notes: event.target.value })} />
             </label>
             <button className="mission-btn mission-btn-gold mt-4 flex w-full items-center justify-center gap-2 px-4 py-3 font-semibold">

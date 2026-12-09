@@ -42,12 +42,12 @@ function resolveBackupFile(file) {
   const root = path.resolve(backupDir);
   const target = path.resolve(root, path.basename(String(file || '')));
   if (!target.startsWith(`${root}${path.sep}`) || !target.endsWith('.sqlite')) {
-    const error = new Error('Arquivo de backup inválido.');
+    const error = new Error('Arquivo de backup invalido.');
     error.status = 400;
     throw error;
   }
   if (!fs.existsSync(target)) {
-    const error = new Error('Backup não encontrado.');
+    const error = new Error('Backup nao encontrado.');
     error.status = 404;
     throw error;
   }
@@ -61,14 +61,14 @@ function validateBackupFile(file) {
     backupDb = new Database(target, { readonly: true, fileMustExist: true });
     const integrity = backupDb.pragma('integrity_check', { simple: true });
     if (integrity !== 'ok') {
-      const error = new Error(`Backup inválido: ${integrity}`);
+      const error = new Error(`Backup invalido: ${integrity}`);
       error.status = 400;
       throw error;
     }
 
     const hasUsers = backupDb.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
     if (!hasUsers) {
-      const error = new Error('Backup inválido: tabela de usuários ausente.');
+      const error = new Error('Backup invalido: tabela de usuarios ausente.');
       error.status = 400;
       throw error;
     }
@@ -82,18 +82,18 @@ function validateBackupFile(file) {
 async function importBackup(buffer, originalName = 'backup.sqlite') {
   ensureBackupDir();
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
-    const error = new Error('Selecione um arquivo SQLite válido.');
+    const error = new Error('Selecione um arquivo SQLite valido.');
     error.status = 400;
     throw error;
   }
   const safeName = path.basename(String(originalName || 'backup.sqlite'));
   if (!safeName.toLowerCase().endsWith('.sqlite')) {
-    const error = new Error('O arquivo deve usar a extensão .sqlite.');
+    const error = new Error('O arquivo deve usar a extensao .sqlite.');
     error.status = 400;
     throw error;
   }
   if (buffer.length < 100 || buffer.subarray(0, 16).toString('binary') !== 'SQLite format 3\0') {
-    const error = new Error('O arquivo enviado não possui um cabecalho SQLite válido.');
+    const error = new Error('O arquivo enviado nao possui um cabecalho SQLite valido.');
     error.status = 400;
     throw error;
   }
@@ -181,7 +181,7 @@ async function runAutomaticBackup() {
   try {
     const backup = await createBackup({ automatic: true });
     const deleted = pruneOldBackups(process.env.AUTO_BACKUP_RETENTION);
-    console.log(`Backup automático criado: ${backup.file}${deleted.length ? `; removidos ${deleted.length} antigos` : ''}`);
+    console.log(`Backup automatico criado: ${backup.file}${deleted.length ? `; removidos ${deleted.length} antigos` : ''}`);
     return { backup, deleted };
   } finally {
     backupInProgress = false;
@@ -193,7 +193,7 @@ function startAutomaticBackupScheduler() {
 
   const enabled = normalizeBoolean(process.env.AUTO_BACKUP_ENABLED, true);
   if (!enabled) {
-    console.log('Backup automático desativado por AUTO_BACKUP_ENABLED=false.');
+    console.log('Backup automatico desativado por AUTO_BACKUP_ENABLED=false.');
     return null;
   }
 
@@ -203,7 +203,7 @@ function startAutomaticBackupScheduler() {
 
   const run = () => {
     runAutomaticBackup().catch((error) => {
-      console.error(`Falha no backup automático: ${error.message}`);
+      console.error(`Falha no backup automatico: ${error.message}`);
     });
   };
 
@@ -211,7 +211,7 @@ function startAutomaticBackupScheduler() {
   schedulerTimer = setInterval(run, intervalMs);
   firstRunTimer.unref?.();
   schedulerTimer.unref?.();
-  console.log(`Backup automático ativo a cada ${intervalHours}h; retencao de ${positiveInteger(process.env.AUTO_BACKUP_RETENTION, 14)} arquivos.`);
+  console.log(`Backup automatico ativo a cada ${intervalHours}h; retencao de ${positiveInteger(process.env.AUTO_BACKUP_RETENTION, 14)} arquivos.`);
   return schedulerTimer;
 }
 

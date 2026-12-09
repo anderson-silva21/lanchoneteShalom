@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { cartFromLibraryRequest, filterLibrarySaleProducts, normalizeLibrarySaleProducts } from '../src/utils/librarySale.js'
 
 const products = normalizeLibrarySaleProducts([
-  { id: 1, name: 'Livro Caminho de Oração', sku: 'LIV-001', category: 'Livros', price: 42.9, images: [{ url: '/livro.jpg' }] },
+  { id: 1, name: 'Livro Caminho de Oracao', sku: 'LIV-001', category: 'Livros', price: 42.9, images: [{ url: '/livro.jpg' }] },
   { id: 2, name: 'Camisa Shalom', sku: 'CAM-002', category: 'Camisas', price: 59.9, images: [] }
 ])
 

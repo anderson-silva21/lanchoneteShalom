@@ -29,7 +29,7 @@ const upload = multer({
   fileFilter(req, file, callback) {
     const extension = path.extname(file.originalname || '').toLowerCase();
     if (!allowedMimeTypes.has(file.mimetype) || !allowedExtensions.has(extension)) {
-      return callback(uploadError('Envie uma imagem JPG, PNG ou WebP de até 2 MB.'));
+      return callback(uploadError('Envie uma imagem JPG, PNG ou WebP de ate 2 MB.'));
     }
     return callback(null, true);
   }
@@ -42,7 +42,7 @@ function receiveProductImage(req, res, next) {
         try {
           req.body.images = JSON.parse(req.body.images);
         } catch {
-          return next(uploadError('A lista de imagens enviada e inválida.'));
+          return next(uploadError('A lista de imagens enviada e invalida.'));
         }
       }
       for (const field of ['is_donation', 'visible_in_pos', 'active', 'published', 'remove_image']) {
@@ -50,11 +50,11 @@ function receiveProductImage(req, res, next) {
         const value = String(req.body[field]).trim().toLowerCase();
         if (['true', '1', 'on', 'yes'].includes(value)) req.body[field] = true;
         else if (['false', '0', 'off', 'no'].includes(value)) req.body[field] = false;
-        else return next(uploadError(`Valor booleano inválido no campo ${field}.`));
+        else return next(uploadError(`Valor booleano invalido no campo ${field}.`));
       }
       return next();
     }
-    if (error.code === 'LIMIT_FILE_SIZE') return next(uploadError('A imagem deve ter no máximo 2 MB.'));
+    if (error.code === 'LIMIT_FILE_SIZE') return next(uploadError('A imagem deve ter no maximo 2 MB.'));
     if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE') {
       return next(uploadError('Envie apenas uma imagem no campo image.'));
     }
@@ -83,7 +83,7 @@ async function storeProductImage(file, req) {
 
   const detectedType = detectImageType(file.buffer);
   if (!detectedType || detectedType !== expectedType(file)) {
-    throw uploadError('O conteúdo do arquivo não corresponde a uma imagem JPG, PNG ou WebP válida.');
+    throw uploadError('O conteudo do arquivo nao corresponde a uma imagem JPG, PNG ou WebP valida.');
   }
 
   let normalized;
@@ -98,7 +98,7 @@ async function storeProductImage(file, req) {
       .toBuffer();
   } catch (error) {
     if (error.status === 400) throw error;
-    throw uploadError('Não foi possível processar a imagem. Verifique se o arquivo não está corrompido.');
+    throw uploadError('Nao foi possivel processar a imagem. Verifique se o arquivo nao esta corrompido.');
   }
 
   const directory = uploadDirectory();

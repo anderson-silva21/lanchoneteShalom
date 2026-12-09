@@ -406,7 +406,7 @@ export function PublicLibraryStorefront() {
         window.open(request.whatsapp_url, '_blank', 'noopener,noreferrer')
         setMessage(`Carrinho ${request.reference} enviado para atendimento.`)
       } else {
-        setMessage(`Carrinho ${request.reference} salvo. A Livraria ainda não possui vendedor disponível para WhatsApp.`)
+        setMessage(`Carrinho ${request.reference} salvo. A Livraria ainda nao possui vendedor disponivel para WhatsApp.`)
       }
     } catch (err) {
       reportFormError(form, err)
@@ -494,7 +494,7 @@ export function PublicLibraryStorefront() {
               <p className="text-sm font-semibold text-shalom-orange">{visibleProduct.category || 'Livraria'}</p>
               <h2 className="mt-2 font-display text-3xl font-semibold">{visibleProduct.name}</h2>
               <p className="mt-4 text-3xl font-semibold">{money.format(visibleProduct.price)}</p>
-              <p className="mt-3 font-medium text-shalom-blue">{visibleProduct.available ? 'Disponível para atendimento pela Livraria' : 'Consulte disponibilidade com a Livraria'}</p>
+              <p className="mt-3 font-medium text-shalom-blue">{visibleProduct.available ? 'Disponivel para atendimento pela Livraria' : 'Consulte disponibilidade com a Livraria'}</p>
               {visibleProduct.description ? <p className="mt-5 leading-7 text-shalom-deep/78">{visibleProduct.description}</p> : null}
               <div className="mt-6 flex flex-col gap-2 sm:flex-row">
                 <button type="button" className="mission-btn mission-btn-primary inline-flex items-center justify-center gap-2 px-5 py-3 font-semibold" onClick={() => addToCart(visibleProduct)}>
@@ -513,7 +513,7 @@ export function PublicLibraryStorefront() {
             <section className="mb-6 flex flex-col gap-2">
               <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-shalom-orange">
                 <Store size={17} />
-                Catalogo público
+                Catalogo publico
               </p>
               <h2 className="font-display text-3xl font-semibold">Produtos selecionados para atendimento pela Livraria</h2>
             </section>
@@ -602,7 +602,7 @@ export function PublicLibraryStorefront() {
               {!cart.items.length ? (
                 <div className="rounded-xl border border-shalom-gold/35 bg-shalom-cream/70 px-4 py-8 text-center">
                   <ShoppingCart className="mx-auto text-shalom-orange" size={32} />
-                  <p className="mt-3 font-semibold">Seu carrinho está vazio.</p>
+                  <p className="mt-3 font-semibold">Seu carrinho esta vazio.</p>
                 </div>
               ) : null}
             </div>
@@ -631,10 +631,10 @@ export function PublicLibraryStorefront() {
           }}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="library-identify-title" className="font-display text-xl font-semibold">Identificação para atendimento</h2>
+                <h2 id="library-identify-title" className="font-display text-xl font-semibold">Identificacao para atendimento</h2>
                 <p className="mission-muted mt-1 text-sm">A Livraria usa esses dados apenas para recuperar seu carrinho e continuar o atendimento.</p>
               </div>
-              <button type="button" className="mission-btn border border-line/80 p-2" onClick={() => setIdentifyOpen(false)} aria-label="Fechar identificação">
+              <button type="button" className="mission-btn border border-line/80 p-2" onClick={() => setIdentifyOpen(false)} aria-label="Fechar identificacao">
                 <X size={18} />
               </button>
             </div>

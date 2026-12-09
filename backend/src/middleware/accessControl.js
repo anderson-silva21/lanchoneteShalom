@@ -37,7 +37,7 @@ function can(subject, permission) {
 
 function requirePermission(permission) {
   const roles = permissions[permission];
-  if (!roles) throw new Error(`Permissão sem regra de acesso: ${permission}`);
+  if (!roles) throw new Error(`Permissao sem regra de acesso: ${permission}`);
   return requireRole(...roles);
 }
 

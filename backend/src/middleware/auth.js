@@ -30,7 +30,7 @@ function authenticate(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
 
   if (!token) {
-    return res.status(401).json({ message: 'Sessão expirada ou login necessário.' });
+    return res.status(401).json({ message: 'Sessao expirada ou login necessario.' });
   }
 
   try {
@@ -42,7 +42,7 @@ function authenticate(req, res, next) {
     `).get(payload.id);
 
     if (!user || Number(user.active) !== 1) {
-      return res.status(401).json({ message: 'Usuário inativo ou sessão inválida.' });
+      return res.status(401).json({ message: 'Usuario inativo ou sessao invalida.' });
     }
 
     req.user = publicUser(user);
@@ -55,7 +55,7 @@ function authenticate(req, res, next) {
 
     return next();
   } catch (error) {
-    return res.status(401).json({ message: 'Token inválido.' });
+    return res.status(401).json({ message: 'Token invalido.' });
   }
 }
 

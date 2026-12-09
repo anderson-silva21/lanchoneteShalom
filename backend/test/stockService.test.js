@@ -147,7 +147,7 @@ test('entrada de estoque cria um lote com validade e atualiza o total', () => {
   assert.equal(updatedProduct.expiration_date, '2026-06-20');
 });
 
-test('edição de validade do lote atualiza a próxima validade do produto', () => {
+test('edicao de validade do lote atualiza a proxima validade do produto', () => {
   const product = createProduct({ name: 'Bolo' });
   addStock({ productId: product.id, quantity: 2, expirationDate: '2026-06-20', userId });
 
@@ -159,7 +159,7 @@ test('edição de validade do lote atualiza a próxima validade do produto', () 
   assert.equal(updatedProduct.expiration_date, '2026-07-05');
 });
 
-test('edição de quantidade do lote atualiza estoque e registra movimento', () => {
+test('edicao de quantidade do lote atualiza estoque e registra movimento', () => {
   const product = createProduct({ name: 'Torta' });
   addStock({ productId: product.id, quantity: 2, expirationDate: '2026-06-20', userId });
 
@@ -210,7 +210,7 @@ test('compra de estoque pode atualizar custo e valor de venda do produto', () =>
   assert.equal(updatedProduct.stock_quantity, 5);
 });
 
-test('correção de custo histórico recalcula lucro sem alterar preco vendido ou custo atual', () => {
+test('correcao de custo historico recalcula lucro sem alterar preco vendido ou custo atual', () => {
   const product = createProduct({ name: 'Bolo de pote', cost_price: 8, sale_price: 10 });
   addStock({ productId: product.id, quantity: 3, expirationDate: '2026-12-20', userId });
 
@@ -316,7 +316,7 @@ test('venda consome primeiro o lote com menor validade usando FEFO', () => {
   assert.equal(movements[0].quantity_change, -1);
 });
 
-test('venda distribuida consome multiplos lotes quando o primeiro não basta', () => {
+test('venda distribuida consome multiplos lotes quando o primeiro nao basta', () => {
   const product = createProduct({ name: 'Arroz' });
   addStock({ productId: product.id, quantity: 2, expirationDate: '2026-06-20', userId });
   addStock({ productId: product.id, quantity: 3, expirationDate: '2026-09-15', userId });
@@ -744,7 +744,7 @@ test('produto repetido na mesma venda faz rollback completo quando a quantidade 
   assert.equal(saleItemsAfter, saleItemsBefore)
   assert.equal(saleMovementsAfter, saleMovementsBefore)
 })
-test('exclusão de venda remove faturamento e estorna estoque consumido', () => {
+test('exclusao de venda remove faturamento e estorna estoque consumido', () => {
   const product = createProduct({ name: 'Agua', sale_price: 4, cost_price: 1.5 });
   addStock({ productId: product.id, quantity: 5, expirationDate: '2026-12-20', userId });
 
@@ -846,14 +846,14 @@ test('pagamento pendente exige cliente', () => {
   }, { id: userId }), /Informe a pessoa ou cliente/);
 });
 
-test('delivery não e aceito como método de pagamento', () => {
+test('delivery nao e aceito como metodo de pagamento', () => {
   const product = createProduct({ name: 'Cafe' });
   addStock({ productId: product.id, quantity: 2, expirationDate: '2026-12-20', userId });
 
   assert.throws(() => createSale({
     payment_method: 'delivery',
     items: [{ product_id: product.id, quantity: 1 }]
-  }, { id: userId }), /Método de pagamento inválido/);
+  }, { id: userId }), /Metodo de pagamento invalido/);
 });
 
 test('pagamento pendente aparece na dashboard e pode ser confirmado', () => {
@@ -863,7 +863,7 @@ test('pagamento pendente aparece na dashboard e pode ser confirmado', () => {
   const sale = createSale({
     payment_method: 'pagamento_pendente',
     customer_name: 'Maria',
-    notes: 'Paga no próximo encontro',
+    notes: 'Paga no proximo encontro',
     items: [{ product_id: product.id, quantity: 1 }]
   }, { id: userId });
 
@@ -874,7 +874,7 @@ test('pagamento pendente aparece na dashboard e pode ser confirmado', () => {
   const dashboard = getDashboardAnalytics();
   assert.equal(dashboard.kpis.pending_payment_count, 1);
   assert.equal(dashboard.kpis.pending_payment_total, 8);
-  assert.equal(dashboard.pending_payments[0].notes, 'Paga no próximo encontro');
+  assert.equal(dashboard.pending_payments[0].notes, 'Paga no proximo encontro');
 
   const pendingPayments = listPendingPayments();
   assert.equal(pendingPayments.length, 1);
@@ -926,7 +926,7 @@ test('registro de evento atribui vendas existentes realizadas na mesma data', ()
   assert.equal(event.assigned_revenue, 150);
 });
 
-test('edição de evento atualiza nome e data sem zerar vendas vinculadas', () => {
+test('edicao de evento atualiza nome e data sem zerar vendas vinculadas', () => {
   const oldSaleId = db.prepare(`
     INSERT INTO sales (total, estimated_profit, payment_method, sold_by, created_at)
     VALUES (40, 20, 'pix', ?, '2026-07-10 12:00:00')
@@ -972,7 +972,7 @@ test('nova venda e atribuida automaticamente ao evento do dia', () => {
   assert.equal(sale.event_name, 'Evento de Hoje');
 });
 
-test('event_id explicito prevalece sobre evento automático do dia', () => {
+test('event_id explicito prevalece sobre evento automatico do dia', () => {
   const today = brazilDate();
   const tomorrow = db.prepare("SELECT date(?, '+1 day') AS date").get(today).date;
   createEvent({
@@ -1027,7 +1027,7 @@ test('caixa cria promocao e venda desconta o estoque dos produtos do combo', () 
   assert.equal(db.prepare('SELECT stock_quantity FROM products WHERE id = ?').get(coxinha.id).stock_quantity, 4);
 });
 
-test('promocao expirada não aparece no PDV', () => {
+test('promocao expirada nao aparece no PDV', () => {
   const product = createProduct({ name: 'Empada', sale_price: 9 });
   addStock({ productId: product.id, quantity: 2, expirationDate: '2026-12-20', userId });
   createCombo({
@@ -1041,7 +1041,7 @@ test('promocao expirada não aparece no PDV', () => {
   assert.equal(listActiveCombos().length, 0);
 });
 
-test('exclusão de combo inativa oferta e preserva histórico de vendas', () => {
+test('exclusao de combo inativa oferta e preserva historico de vendas', () => {
   const product = createProduct({ name: 'Combo Excluido', sale_price: 10, cost_price: 4 });
   addStock({ productId: product.id, quantity: 3, expirationDate: '2026-12-20', userId });
 
@@ -1067,7 +1067,7 @@ test('exclusão de combo inativa oferta e preserva histórico de vendas', () => 
   assert.equal(listActiveCombos().some((item) => item.id === combo.id), false);
 });
 
-test('exclusão segura de produto exige confirmação exata', () => {
+test('exclusao segura de produto exige confirmacao exata', () => {
   const product = createProduct({ name: 'Canjica' });
 
   assert.throws(() => deleteProductSafely({
@@ -1081,7 +1081,7 @@ test('exclusão segura de produto exige confirmação exata', () => {
   assert.equal(db.prepare('SELECT active FROM products WHERE id = ?').get(product.id).active, 1);
 });
 
-test('exclusão segura de produto bloqueia estoque disponível', () => {
+test('exclusao segura de produto bloqueia estoque disponivel', () => {
   const product = createProduct({ name: 'Refrigerante' });
   addStock({ productId: product.id, quantity: 3, expirationDate: '2026-12-20', userId });
 
@@ -1098,7 +1098,7 @@ test('exclusão segura de produto bloqueia estoque disponível', () => {
   assert.equal(db.prepare('SELECT active FROM products WHERE id = ?').get(product.id).active, 1);
 });
 
-test('exclusão segura de produto bloqueia combo ativo', () => {
+test('exclusao segura de produto bloqueia combo ativo', () => {
   const product = createProduct({ name: 'Combo Item' });
   const comboId = db.prepare(`
     INSERT INTO combos (name, sale_price, created_by, active)
@@ -1118,8 +1118,8 @@ test('exclusão segura de produto bloqueia combo ativo', () => {
   assert.equal(db.prepare('SELECT active FROM products WHERE id = ?').get(product.id).active, 1);
 });
 
-test('exclusão segura de produto inativa o cadastro e preserva histórico', () => {
-  const product = createProduct({ name: 'Pastel Histórico', sale_price: 8, cost_price: 3 });
+test('exclusao segura de produto inativa o cadastro e preserva historico', () => {
+  const product = createProduct({ name: 'Pastel Historico', sale_price: 8, cost_price: 3 });
   addStock({ productId: product.id, quantity: 1, expirationDate: '2026-12-20', userId });
 
   const sale = createSale({

@@ -77,7 +77,7 @@ test('um JWT usa a uniao dos perfis atuais e perde acessos revogados sem novo lo
   assert.equal((await request('/probe/library', { token })).status, 200);
 });
 
-test('validação rejeita perfis ausentes, inválidos, vazios, duplicados e contratos ambiguos', async () => {
+test('validacao rejeita perfis ausentes, invalidos, vazios, duplicados e contratos ambiguos', async () => {
   for (const fields of [{}, { roles: [] }, { roles: ['root'] }, { roles: ['cashier', 'cashier'] }, { roles: 'admin' }, { role: 'cashier', roles: ['admin'] }]) {
     assert.equal((await request('/users', { method: 'POST', body: { name: 'Invalido', username: 'invalido', ...fields } })).status, 400);
   }
@@ -88,14 +88,14 @@ test('validação rejeita perfis ausentes, inválidos, vazios, duplicados e cont
   assert.equal((await request('/users/99999/roles', { method: 'PATCH', body: { roles: ['library'] } })).status, 404);
 });
 
-test('último administrador ativo não pode perder o perfil, inclusive com outro admin inativo', async () => {
+test('ultimo administrador ativo nao pode perder o perfil, inclusive com outro admin inativo', async () => {
   const admin = (await request('/users')).body.find((user) => user.username === 'admin');
   db.prepare("INSERT INTO users (name, username, email, password_hash, role, active) VALUES ('Inativo', 'inativo', 'inativo@test', 'x', 'admin', 0)").run();
   assert.equal((await request(`/users/${admin.id}/roles`, { method: 'PATCH', body: { roles: ['library'] } })).status, 400);
   assert.equal((await request('/probe/settings')).status, 200);
 });
 
-test('usuários comuns não criam contas nem editam perfis proprios ou alheios', async () => {
+test('usuarios comuns nao criam contas nem editam perfis proprios ou alheios', async () => {
   const login = await request('/auth/login', { method: 'POST', body: { username: 'caixa', password: cashierPassword } });
   for (const id of [login.body.user.id, 1]) {
     assert.equal((await request(`/users/${id}/roles`, { token: login.body.token, method: 'PATCH', body: { roles: ['admin'] } })).status, 403);
@@ -105,7 +105,7 @@ test('usuários comuns não criam contas nem editam perfis proprios ou alheios',
   assert.equal((await request('/probe/settings', { token: staleClaims })).status, 403);
 });
 
-test('criação legada, troca obrigatória de senha, auditoria e persistencia mantém os fluxos', async () => {
+test('criacao legada, troca obrigatoria de senha, auditoria e persistencia mantem os fluxos', async () => {
   const created = await request('/users', { method: 'POST', body: { name: 'Legado', username: 'legado', role: 'cashier' } });
   assert.equal(created.status, 201);
   assert.deepEqual(created.body.user.roles, ['cashier']);
@@ -144,7 +144,7 @@ test('Financeiro + Livraria conserva o acesso operacional e financeiro sem admin
   assert.equal((await request('/library/sellers', { token })).body.find((entry) => entry.id === seller.body.id).whatsapp_phone, undefined);
 });
 
-test('falha de auditoria cancela a alteração de perfis', async () => {
+test('falha de auditoria cancela a alteracao de perfis', async () => {
   const cashier = (await request('/users')).body.find((user) => user.username === 'caixa');
   await request(`/users/${cashier.id}/roles`, { method: 'PATCH', body: { roles: ['finance'] } });
   db.exec("CREATE TRIGGER test_audit_failure BEFORE INSERT ON audit_logs BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END;");

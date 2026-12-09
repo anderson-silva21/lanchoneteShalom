@@ -124,7 +124,7 @@ router.patch('/telegram-alerts', requireScreen('settings'), (req, res) => {
     req,
     action: 'system.telegram.update',
     entityType: 'telegram',
-    summary: 'Configuração dos alertas Telegram atualizada',
+    summary: 'Configuracao dos alertas Telegram atualizada',
     metadata: {
       ...payload,
       chat_id: payload.chat_id ? '***' : undefined
