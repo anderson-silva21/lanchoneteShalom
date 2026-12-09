@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lanchonete-estoque-v3'
+const CACHE_NAME = 'lanchonete-estoque-v4'
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
