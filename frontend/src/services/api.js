@@ -1,10 +1,10 @@
-import { productFormData } from '../utils/productFormData'
+import { productFormData } from '../utils/productFormData.js'
 
 const defaultApiUrl = typeof window !== 'undefined'
   ? `${window.location.protocol}//${window.location.hostname || 'localhost'}:4000/api`
   : 'http://localhost:4000/api'
 
-const API_URL = import.meta.env.VITE_API_URL || defaultApiUrl
+const API_URL = import.meta.env?.VITE_API_URL || defaultApiUrl
 
 let authToken = localStorage.getItem('lanchonete_token') || ''
 
@@ -16,6 +16,28 @@ export function setToken(token) {
 
 export function getToken() {
   return authToken
+}
+
+async function readJson(response) {
+  const contentType = String(response.headers.get('content-type') || '')
+  const text = await response.text()
+  if (!text) return {}
+  if (contentType.includes('application/json') || /^[{[]/.test(text.trim())) {
+    try {
+      return JSON.parse(text)
+    } catch {
+      const error = new Error('Resposta inválida do servidor.')
+      error.status = response.status
+      throw error
+    }
+  }
+  const error = new Error(
+    contentType.includes('text/html') || text.trimStart().toLowerCase().startsWith('<!doctype')
+      ? 'A API retornou HTML em vez de JSON. Verifique se o backend está no ar.'
+      : 'Resposta inválida do servidor.'
+  )
+  error.status = response.status
+  throw error
 }
 
 async function request(path, options = {}) {
@@ -32,15 +54,15 @@ async function request(path, options = {}) {
   })
 
   if (!response.ok) {
-    const errorPayload = await response.json().catch(() => ({}))
-    const error = new Error(errorPayload.message || 'Nao foi possivel completar a acao.')
+    const errorPayload = await readJson(response).catch(() => ({}))
+    const error = new Error(errorPayload.message || 'Não foi possível completar a acao.')
     error.payload = errorPayload
     error.status = response.status
     throw error
   }
 
   if (response.status === 204) return null
-  return response.json()
+  return readJson(response)
 }
 
 async function download(path, filename) {
@@ -48,7 +70,7 @@ async function download(path, filename) {
     headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
   })
 
-  if (!response.ok) throw new Error('Nao foi possivel baixar o arquivo.')
+  if (!response.ok) throw new Error('Não foi possível baixar o arquivo.')
 
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)
@@ -57,6 +79,47 @@ async function download(path, filename) {
   link.download = filename
   link.click()
   URL.revokeObjectURL(url)
+}
+
+export async function fetchProtectedImage(path) {
+  if (!path) throw new Error('Imagem indisponível.')
+  const response = await fetch(new URL(path, API_URL), {
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    cache: 'no-store'
+  })
+  if (!response.ok) throw new Error('Imagem indisponível.')
+  const contentType = String(response.headers.get('content-type') || '')
+  if (contentType.includes('text/html')) throw new Error('Imagem indisponível.')
+  return URL.createObjectURL(await response.blob())
+}
+
+async function parseUploadResponse(response, fallbackMessage) {
+  let payload = {}
+  try {
+    payload = await readJson(response)
+  } catch (error) {
+    if (response.ok) throw error
+  }
+  if (!response.ok) throw new Error(payload.message || fallbackMessage)
+  return payload
+}
+
+async function uploadForm(path, formData) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    body: formData
+  })
+  return parseUploadResponse(response, 'Não foi possível enviar o arquivo.')
+}
+
+async function uploadBrotherPhoto(id, file) {
+  const form = new FormData()
+  form.append('photo', file)
+  const response = await fetch(`${API_URL}/brothers/${id}/photo`, {
+    method: 'PUT', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}, body: form
+  })
+  return parseUploadResponse(response, 'Não foi possível enviar a foto.')
 }
 
 async function uploadBackup(file) {
@@ -69,10 +132,7 @@ async function uploadBackup(file) {
     },
     body: file
   })
-
-  const payload = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(payload.message || 'Nao foi possivel importar o backup.')
-  return payload
+  return parseUploadResponse(response, 'Não foi possível importar o backup.')
 }
 
 export const api = {
@@ -84,6 +144,82 @@ export const api = {
   updateUserRoles: (id, roles) => request(`/users/${id}/roles`, { method: 'PATCH', body: { roles } }),
   resetUserPassword: (id) => request(`/users/${id}/reset-password`, { method: 'POST' }),
   deleteUser: (id) => request(`/users/${id}`, { method: 'DELETE' }),
+  updateUserBrotherPermissions: (id, permissions) => request(`/users/${id}/brother-permissions`, { method: 'PATCH', body: { permissions } }),
+  brothers: (params = {}) => request(`/brothers?${new URLSearchParams(params)}`, { cache: 'no-store' }),
+  brotherAddressByPostalCode: (postalCode) => request(`/brothers/address-by-postal-code?${new URLSearchParams({ postal_code: postalCode })}`, { cache: 'no-store' }),
+  brother: (id) => request(`/brothers/${id}`, { cache: 'no-store' }),
+  createBrother: (payload) => request('/brothers', { method: 'POST', body: payload }),
+  updateBrother: (id, payload) => request(`/brothers/${id}`, { method: 'PATCH', body: payload }),
+  uploadBrotherPhoto,
+  importBrotherWorkbook: (file) => { const form = new FormData(); form.append('workbook', file); return uploadForm('/brothers/import-workbook', form) },
+  brotherPeople: () => request('/brothers/people', { cache: 'no-store' }),
+  brotherGroups: () => request('/brothers/groups', { cache: 'no-store' }),
+  brotherGroup: (id) => request(`/brothers/groups/${id}`, { cache: 'no-store' }),
+  filterBrotherGroups: (filters = {}) => request(`/brothers/groups?${new URLSearchParams(Object.entries(filters).filter(([,value])=>value!==''&&value!==null&&value!==undefined))}`, { cache: 'no-store' }),
+  createBrotherGroup: (payload) => request('/brothers/groups', { method: 'POST', body: payload }),
+  updateBrotherGroup: (id, payload) => request(`/brothers/groups/${id}`, { method: 'PATCH', body: payload }),
+  addBrotherToGroup: (groupId, payload) => request(`/brothers/groups/${groupId}/members`, { method: 'POST', body: payload }),
+  removeBrotherFromGroup: (groupId, membershipId, ended_on) => request(`/brothers/groups/${groupId}/members/${membershipId}/end`, { method: 'PATCH', body: { ended_on } }),
+  transferBrotherGroup: (groupId, membershipId, payload) => request(`/brothers/groups/${groupId}/members/${membershipId}/transfer`, { method: 'POST', body: payload }),
+  addGroupPastor: (groupId, payload) => request(`/brothers/groups/${groupId}/pastors`, { method: 'POST', body: payload }),
+  endGroupPastor: (groupId, linkId, ended_on) => request(`/brothers/groups/${groupId}/pastors/${linkId}/end`, { method: 'PATCH', body: { ended_on } }),
+  brotherMinistries: () => request('/brothers/ministries', { cache: 'no-store' }),
+  createBrotherMinistry: (payload) => request('/brothers/ministries', { method: 'POST', body: payload }),
+  updateBrotherMinistry: (id, payload) => request(`/brothers/ministries/${id}`, { method: 'PATCH', body: payload }),
+  ministryStructure: (id) => request(`/brothers/ministries/${id}/structure`, { cache: 'no-store' }),
+  organizationTree: () => request('/organization/tree', { cache: 'no-store' }),
+  createOrganizationUnit: (payload) => request('/organization/units', { method: 'POST', body: payload }),
+  updateOrganizationUnit: (id, payload) => request(`/organization/units/${id}`, { method: 'PATCH', body: payload }),
+  assignOrganizationResponsible: (id, payload) => request(`/organization/units/${id}/responsibles`, { method: 'POST', body: payload }),
+  endOrganizationResponsible: (id, ended_on) => request(`/organization/responsibles/${id}/end`, { method: 'PATCH', body: { ended_on } }),
+  createBrotherAndAssignOrganizationResponsible: (id, payload) => request(`/organization/units/${id}/responsibles/with-brother`, { method: 'POST', body: payload }),
+  createBrotherAndAddMinistryMember: (id, payload) => request(`/organization/ministries/${id}/members/with-brother`, { method: 'POST', body: payload }),
+  createMinistryNode: (id, payload) => request(`/brothers/ministries/${id}/nodes`, { method: 'POST', body: payload }),
+  updateMinistryNode: (id, nodeId, payload) => request(`/brothers/ministries/${id}/nodes/${nodeId}`, { method: 'PATCH', body: payload }),
+  addBrotherToMinistryNode: (id, nodeId, payload) => request(`/brothers/ministries/${id}/nodes/${nodeId}/members`, { method: 'POST', body: payload }),
+  transferBrotherMinistry: (ministryId, membershipId, payload) => request(`/brothers/ministries/${ministryId}/members/${membershipId}/transfer`, { method: 'POST', body: payload }),
+  addBrotherGroup: (id, payload) => request(`/brothers/${id}/groups`, { method: 'POST', body: payload }),
+  endBrotherGroup: (id, membershipId, ended_on) => request(`/brothers/${id}/groups/${membershipId}/end`, { method: 'PATCH', body: { ended_on } }),
+  addBrotherMinistry: (id, payload) => request(`/brothers/${id}/ministries`, { method: 'POST', body: payload }),
+  endBrotherMinistry: (id, membershipId, ended_on) => request(`/brothers/${id}/ministries/${membershipId}/end`, { method: 'PATCH', body: { ended_on } }),
+  brotherFollowups: (id) => request(`/brothers/${id}/followups`, { cache: 'no-store' }),
+  createBrotherFollowup: (id, payload) => request(`/brothers/${id}/followups`, { method: 'POST', body: payload }),
+  updateBrotherFollowup: (id, followupId, payload) => request(`/brothers/${id}/followups/${followupId}`, { method: 'PATCH', body: payload }),
+  pastoralMe: () => request('/pastoral/me', { cache: 'no-store' }),
+  pastoralOverview: () => request('/pastoral/overview', { cache: 'no-store' }),
+  pastoralHome: () => request('/pastoral/home', { cache: 'no-store' }),
+  pastoralOrgchart: () => request('/pastoral/orgchart', { cache: 'no-store' }),
+  pastoralAssignRole: (payload) => request('/pastoral/roles', { method: 'POST', body: payload }),
+  pastoralAssignSheep: (payload) => request('/pastoral/assignments', { method: 'POST', body: payload }),
+  pastoralEndAssignment: (id, ended_on) => request(`/pastoral/assignments/${id}/end`, { method: 'PATCH', body: { ended_on } }),
+  pastoralEndCoordinatorLink: (id, ended_on) => request(`/pastoral/coordinator-assignments/${id}/end`, { method: 'PATCH', body: { ended_on } }),
+  pastoralCalendar: (from, to) => request(`/pastoral/calendar?${new URLSearchParams({ from, to })}`, { cache: 'no-store' }),
+  calendarFeedPreferences: () => request('/calendar/me', { cache: 'no-store' }),
+  saveCalendarFeedPreferences: (categories) => request('/calendar/me', { method: 'PUT', body: { categories } }),
+  rotateCalendarFeedToken: () => request('/calendar/me/token', { method: 'POST', body: {} }),
+  revokeCalendarFeed: () => request('/calendar/me', { method: 'DELETE' }),
+  downloadCalendarExport: (period, categories) => download(`/calendar/export.ics?${new URLSearchParams({ period, categories: categories.join(',') })}`, 'shalom-calendar.ics'),
+  pastoralSheep: () => request('/pastoral/sheep', { cache: 'no-store' }),
+  pastoralSheepProfile: (id) => request(`/pastoral/sheep/${id}`, { cache: 'no-store' }),
+  pastoralPastors: () => request('/pastoral/pastors', { cache: 'no-store' }),
+  createPastoralAppointment: (payload) => request('/pastoral/appointments', { method: 'POST', body: payload }),
+  pastoralAppointments: () => request('/pastoral/appointments', { cache: 'no-store' }),
+  updatePastoralAppointment: (id, payload) => request(`/pastoral/appointments/${id}`, { method: 'PATCH', body: payload }),
+  pastoralAppointmentHistory: (id) => request(`/pastoral/appointments/${id}/history`, { cache: 'no-store' }),
+  createPastoralEvent: (payload) => request('/pastoral/events', { method: 'POST', body: payload }),
+  createPersonalPastoralEvent: (payload) => request('/pastoral/personal-events', { method: 'POST', body: payload }),
+  updatePersonalPastoralEvent: (id, payload) => request(`/pastoral/personal-events/${id}`, { method: 'PATCH', body: payload }),
+  updatePersonalPastoralOccurrence: (id, date, payload) => request(`/pastoral/personal-events/${id}/occurrences/${date}`, { method: 'PUT', body: payload }),
+  updatePastoralEvent: (id, payload) => request(`/pastoral/events/${id}`, { method: 'PATCH', body: payload }),
+  updatePastoralOccurrence: (id, date, payload) => request(`/pastoral/events/${id}/occurrences/${date}`, { method: 'PUT', body: payload }),
+  groupSchedules: (groupId) => request(`/pastoral/groups/${groupId}/schedules`, { cache: 'no-store' }),
+  createGroupSchedule: (groupId, payload) => request(`/pastoral/groups/${groupId}/schedules`, { method: 'POST', body: payload }),
+  updateGroupSchedule: (groupId, id, payload) => request(`/pastoral/groups/${groupId}/schedules/${id}`, { method: 'PATCH', body: payload }),
+  updateGroupOccurrence: (id, date, payload) => request(`/pastoral/group-schedules/${id}/occurrences/${date}`, { method: 'PUT', body: payload }),
+  pastoralUsers: () => request('/pastoral/users', { cache: 'no-store' }),
+  createPastoralUser: (payload) => request('/pastoral/users', { method: 'POST', body: payload }),
+  updatePastoralUser: (id, payload) => request(`/pastoral/users/${id}`, { method: 'PATCH', body: payload }),
+  resetPastoralUserPassword: (id) => request(`/pastoral/users/${id}/reset-password`, { method: 'POST' }),
   dashboard: () => request('/analytics/dashboard', { cache: 'no-store' }),
   publicLibraryCategories: () => request('/public/library/categories', { cache: 'no-store' }),
   publicLibraryProducts: (params = {}) => request(`/public/library/products?${new URLSearchParams(params)}`, { cache: 'no-store' }),

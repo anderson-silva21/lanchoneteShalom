@@ -18,6 +18,10 @@ const { brazilTimestamp } = require('./utils/time');
 const authRoutes = require('./routes/auth');
 const analyticsRoutes = require('./routes/analytics');
 const backupRoutes = require('./routes/backup');
+const brothersRoutes = require('./routes/brothers');
+const organizationRoutes = require('./routes/organization');
+const calendarFeedRoutes = require('./routes/calendarFeeds');
+const pastoralRoutes = require('./routes/pastoral');
 const comboRoutes = require('./routes/combos');
 const inventoryRoutes = require('./routes/inventory');
 const libraryRoutes = require('./routes/library');
@@ -57,7 +61,7 @@ app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
     if (isAllowedOrigin(origin)) return callback(null, true);
-    const error = new Error(`Origem nao permitida pelo CORS: ${origin}`);
+    const error = new Error(`Origem não permitida pelo CORS: ${origin}`);
     error.status = 403;
     return callback(error);
   },
@@ -76,6 +80,10 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/backup', backupRoutes);
+app.use('/api/brothers', brothersRoutes);
+app.use('/api/organization', organizationRoutes);
+app.use('/api/calendar', calendarFeedRoutes);
+app.use('/api/pastoral', pastoralRoutes);
 app.use('/api/combos', comboRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/library', libraryRoutes);
