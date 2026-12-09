@@ -206,4 +206,3 @@ export function AppointmentsPanel({
   )
 }
 
-export { blankAppointment }

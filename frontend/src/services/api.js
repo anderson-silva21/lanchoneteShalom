@@ -54,12 +54,7 @@ async function request(path, options = {}) {
   })
 
   if (!response.ok) {
-    let errorPayload = {}
-    try {
-      errorPayload = await readJson(response)
-    } catch {
-      errorPayload = {}
-    }
+    const errorPayload = await readJson(response).catch(() => ({}))
     const error = new Error(errorPayload.message || 'Não foi possível completar a acao.')
     error.payload = errorPayload
     error.status = response.status

@@ -16,7 +16,11 @@ test('foto protegida usa a rota completa sem duplicar /api e envia o token', asy
   globalThis.fetch = async (url, options) => {
     requestUrl = String(url)
     requestHeaders = options.headers
-    return { ok: true, blob: async () => new Blob(['photo']) }
+    return {
+      ok: true,
+      headers: { get: (name) => (String(name).toLowerCase() === 'content-type' ? 'image/webp' : null) },
+      blob: async () => new Blob(['photo'])
+    }
   }
   setToken('test-token')
   try {
