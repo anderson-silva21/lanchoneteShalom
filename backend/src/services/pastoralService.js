@@ -64,22 +64,107 @@ function assignRole(brotherId, role, startedOn, actor) {
   return transaction();
 }
 
+function ensureSheepRole(sheepId, startedOn, actor) {
+  const current = db.prepare('SELECT * FROM brother_pastoral_roles WHERE brother_id = ? AND ended_on IS NULL').get(sheepId);
+  if (current?.role === 'sheep') return current.id;
+  if (current) return null;
+  const inserted = db.prepare('INSERT INTO brother_pastoral_roles (brother_id,role,started_on,assigned_by) VALUES (?,?,?,?)')
+    .run(sheepId, 'sheep', startedOn, actor.id);
+  recordHistory(sheepId, actor.id, 'pastoral.role.assigned', 'Papel pastoral atribuido.', { role: 'sheep', started_on: startedOn, source: 'group' });
+  return Number(inserted.lastInsertRowid);
+}
+
+function ensureSheepAssignment(sheepId, pastorId, startedOn, actor, details = null) {
+  if (Number(sheepId) === Number(pastorId)) return null;
+  if (!db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(sheepId)) return null;
+  if (!db.prepare("SELECT 1 FROM brother_pastoral_roles WHERE brother_id = ? AND role = 'pastor' AND ended_on IS NULL").get(pastorId)) return null;
+  if (!ensureSheepRole(sheepId, startedOn, actor)) return null;
+  const existing = db.prepare('SELECT id FROM pastoral_assignments WHERE pastor_brother_id = ? AND sheep_brother_id = ? AND ended_on IS NULL')
+    .get(pastorId, sheepId);
+  if (existing) return existing.id;
+  const result = db.prepare('INSERT INTO pastoral_assignments (pastor_brother_id,sheep_brother_id,started_on,assigned_by) VALUES (?,?,?,?)')
+    .run(pastorId, sheepId, startedOn, actor.id);
+  const id = Number(result.lastInsertRowid);
+  recordHistory(sheepId, actor.id, 'pastoral.assignment.assigned', 'Responsabilidade pastoral vinculada.', {
+    pastor_brother_id: pastorId,
+    started_on: startedOn,
+    ...(details || {})
+  });
+  return id;
+}
+
+function syncGroupPastorSheep(groupId, pastorId, startedOn, actor) {
+  const members = db.prepare('SELECT brother_id FROM brother_group_memberships WHERE group_id = ? AND ended_on IS NULL').all(groupId);
+  return members
+    .map(({ brother_id: sheepId }) => ensureSheepAssignment(sheepId, pastorId, startedOn, actor, { group_id: groupId, source: 'group_pastor' }))
+    .filter(Boolean);
+}
+
+function syncMemberToGroupPastors(groupId, sheepId, startedOn, actor) {
+  const pastors = db.prepare('SELECT brother_id FROM prayer_group_pastors WHERE group_id = ? AND ended_on IS NULL').all(groupId);
+  return pastors
+    .map(({ brother_id: pastorId }) => ensureSheepAssignment(sheepId, pastorId, startedOn, actor, { group_id: groupId, source: 'group_member' }))
+    .filter(Boolean);
+}
+
+function endGroupPastorSheepLinks(groupId, pastorId, endedOn, actor) {
+  const members = db.prepare('SELECT brother_id FROM brother_group_memberships WHERE group_id = ? AND ended_on IS NULL').all(groupId);
+  const end = db.prepare(`UPDATE pastoral_assignments SET ended_on = ?
+    WHERE pastor_brother_id = ? AND sheep_brother_id = ? AND ended_on IS NULL AND started_on <= ?`);
+  let count = 0;
+  for (const { brother_id: sheepId } of members) {
+    const existing = db.prepare('SELECT id FROM pastoral_assignments WHERE pastor_brother_id = ? AND sheep_brother_id = ? AND ended_on IS NULL')
+      .get(pastorId, sheepId);
+    if (!existing) continue;
+    end.run(endedOn, pastorId, sheepId, endedOn);
+    recordHistory(sheepId, actor.id, 'pastoral.assignment.ended', 'Responsabilidade pastoral encerrada com o pastor do grupo.', {
+      pastor_brother_id: pastorId,
+      group_id: groupId,
+      ended_on: endedOn,
+      source: 'group_pastor'
+    });
+    count += 1;
+  }
+  return count;
+}
+
+function endMemberGroupPastorLinks(groupId, sheepId, endedOn, actor) {
+  const pastors = db.prepare('SELECT brother_id FROM prayer_group_pastors WHERE group_id = ? AND ended_on IS NULL').all(groupId);
+  let count = 0;
+  for (const { brother_id: pastorId } of pastors) {
+    const existing = db.prepare('SELECT id, started_on FROM pastoral_assignments WHERE pastor_brother_id = ? AND sheep_brother_id = ? AND ended_on IS NULL')
+      .get(pastorId, sheepId);
+    if (!existing) continue;
+    if (endedOn < existing.started_on) continue;
+    db.prepare('UPDATE pastoral_assignments SET ended_on = ? WHERE id = ?').run(endedOn, existing.id);
+    recordHistory(sheepId, actor.id, 'pastoral.assignment.ended', 'Responsabilidade pastoral encerrada ao sair do grupo.', {
+      pastor_brother_id: pastorId,
+      group_id: groupId,
+      ended_on: endedOn,
+      source: 'group_member'
+    });
+    count += 1;
+  }
+  return count;
+}
+
 function assignSheep(sheepId, pastorId, startedOn, actor) {
   if (!db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(sheepId)) throw failure(404, 'Ovelha ativa não encontrada.');
   if (!db.prepare("SELECT id FROM brothers WHERE id = ? AND status = 'active'").get(pastorId)) throw failure(404, 'Pastor ativo não encontrado.');
+  if (Number(sheepId) === Number(pastorId)) throw failure(400, 'Um irmão não pode ser pastor de si mesmo.');
   const sheepRole = db.prepare("SELECT id FROM brother_pastoral_roles WHERE brother_id = ? AND role = 'sheep' AND ended_on IS NULL").get(sheepId);
   const pastorRole = db.prepare("SELECT id FROM brother_pastoral_roles WHERE brother_id = ? AND role = 'pastor' AND ended_on IS NULL").get(pastorId);
   if (!sheepRole || !pastorRole) throw failure(400, 'Atribua os papeis pastorais de pastor e ovelha antes do vínculo.');
-  const existing = db.prepare('SELECT * FROM pastoral_assignments WHERE sheep_brother_id = ? AND ended_on IS NULL').get(sheepId);
+  const existingPair = db.prepare('SELECT * FROM pastoral_assignments WHERE pastor_brother_id = ? AND sheep_brother_id = ? AND ended_on IS NULL')
+    .get(pastorId, sheepId);
+  if (existingPair) return existingPair.id;
   return db.transaction(() => {
-    if (existing) {
-      if(startedOn<=existing.started_on) throw failure(400,'A transferência deve iniciar depois do vínculo atual.');
-      const endedOn = addDays(startedOn, -1);
-      db.prepare('UPDATE pastoral_assignments SET ended_on = ? WHERE id = ?').run(endedOn, existing.id);
-      recordHistory(sheepId, actor.id, 'pastoral.assignment.transferred', 'Responsabilidade pastoral transferida.', { from_pastor_id: existing.pastor_brother_id, to_pastor_id: pastorId, ended_on: endedOn });
-    }
     const result = db.prepare('INSERT INTO pastoral_assignments (pastor_brother_id,sheep_brother_id,started_on,assigned_by) VALUES (?,?,?,?)')
       .run(pastorId, sheepId, startedOn, actor.id);
+    recordHistory(sheepId, actor.id, 'pastoral.assignment.assigned', 'Responsabilidade pastoral vinculada.', {
+      pastor_brother_id: pastorId,
+      started_on: startedOn
+    });
     return Number(result.lastInsertRowid);
   })();
 }
@@ -139,7 +224,8 @@ function pastoralTree(user) {
   const linkedRole=linkedId ? db.prepare('SELECT role FROM brother_pastoral_roles WHERE brother_id=? AND ended_on IS NULL').get(linkedId)?.role : null;
   if (!all && linkedId && linkedRole==='sheep' && !user?.brother_permissions?.includes('brothers:pastoral:manage')) {
     const self = db.prepare('SELECT id,full_name,preferred_name,photo_url FROM brothers WHERE id=?').get(linkedId);
-    return { coordinator, pastors, self, self_pastor: db.prepare(`SELECT p.id,p.full_name,p.preferred_name,p.photo_url FROM pastoral_assignments a JOIN brothers p ON p.id=a.pastor_brother_id WHERE a.sheep_brother_id=? AND a.ended_on IS NULL`).get(linkedId) || null };
+    const selfPastors = db.prepare(`SELECT p.id,p.full_name,p.preferred_name,p.photo_url FROM pastoral_assignments a JOIN brothers p ON p.id=a.pastor_brother_id WHERE a.sheep_brother_id=? AND a.ended_on IS NULL ORDER BY p.full_name COLLATE NOCASE`).all(linkedId);
+    return { coordinator, pastors, self, self_pastors: selfPastors, self_pastor: selfPastors[0] || null };
   }
   return { coordinator, pastors };
 }
@@ -148,12 +234,12 @@ function getOwnProfile(user) {
   const id = getLinkedBrother(user.id);
   if (!id) throw failure(404, 'Este usuário não está vinculado a um cadastro de irmão.');
   const brother = db.prepare('SELECT id,full_name,preferred_name,birth_date,phone,email,community_joined_on,community_status,status,photo_url FROM brothers WHERE id=?').get(id);
-  const assignment = db.prepare(`SELECT p.id AS pastor_id,p.full_name AS pastor_name,p.preferred_name AS pastor_preferred_name,a.started_on FROM pastoral_assignments a JOIN brothers p ON p.id=a.pastor_brother_id WHERE a.sheep_brother_id=? AND a.ended_on IS NULL`).get(id) || null;
-  return { ...brother, pastor: assignment };
+  const pastors = db.prepare(`SELECT p.id AS pastor_id,p.full_name AS pastor_name,p.preferred_name AS pastor_preferred_name,a.started_on FROM pastoral_assignments a JOIN brothers p ON p.id=a.pastor_brother_id WHERE a.sheep_brother_id=? AND a.ended_on IS NULL ORDER BY p.full_name COLLATE NOCASE`).all(id);
+  return { ...brother, pastors, pastor: pastors[0] || null };
 }
 
 function listAssignedSheep(user) {
-  if (isCoordinator(user) || user?.brother_permissions?.includes('brothers:pastoral:manage')) return db.prepare(`SELECT b.id,b.full_name,b.preferred_name FROM brothers b JOIN pastoral_assignments a ON a.sheep_brother_id=b.id AND a.ended_on IS NULL WHERE b.status='active' ORDER BY b.full_name COLLATE NOCASE`).all();
+  if (isCoordinator(user) || user?.brother_permissions?.includes('brothers:pastoral:manage')) return db.prepare(`SELECT DISTINCT b.id,b.full_name,b.preferred_name FROM brothers b JOIN pastoral_assignments a ON a.sheep_brother_id=b.id AND a.ended_on IS NULL WHERE b.status='active' ORDER BY b.full_name COLLATE NOCASE`).all();
   const ownId=getLinkedBrother(user.id);
   if (!ownId) return [];
   return db.prepare(`SELECT b.id,b.full_name,b.preferred_name FROM brothers b JOIN pastoral_assignments a ON a.sheep_brother_id=b.id AND a.ended_on IS NULL WHERE a.pastor_brother_id=? AND b.status='active' ORDER BY b.full_name COLLATE NOCASE`).all(ownId);
@@ -304,7 +390,7 @@ function getCommunityOverview(user) {
   const services=canReadServices?db.prepare(`SELECT m.id,m.name,m.active,(SELECT COUNT(*) FROM brother_ministry_memberships x WHERE x.ministry_id=m.id AND x.ended_on IS NULL) AS member_count,(SELECT COUNT(*) FROM ministry_structure_nodes n WHERE n.ministry_id=m.id AND n.active=1) AS structure_count FROM ministries m WHERE m.active=1 ORDER BY m.name COLLATE NOCASE`).all():[];
   const groupStats=canReadGroups?db.prepare(`SELECT COUNT(*) AS groups_count,COALESCE(SUM(member_count),0) AS linked_members FROM (SELECT g.id,COUNT(x.id) AS member_count FROM prayer_groups g LEFT JOIN brother_group_memberships x ON x.group_id=g.id AND x.ended_on IS NULL WHERE g.active=1 GROUP BY g.id)`).get():null;
   const groups=canReadGroups?db.prepare(`SELECT g.id,g.name,g.habitual_day_of_week,g.habitual_start_time,(SELECT COUNT(*) FROM brother_group_memberships x WHERE x.group_id=g.id AND x.ended_on IS NULL) AS member_count FROM prayer_groups g WHERE g.active=1 ORDER BY g.name COLLATE NOCASE`).all():[];
-  const pastoralTotals=canReadPastoral?{pastors:db.prepare("SELECT COUNT(*) AS count FROM brother_pastoral_roles WHERE role='pastor' AND ended_on IS NULL").get().count,sheep:db.prepare("SELECT COUNT(*) AS count FROM pastoral_assignments a JOIN brother_pastoral_roles r ON r.brother_id=a.sheep_brother_id AND r.role='sheep' AND r.ended_on IS NULL WHERE a.ended_on IS NULL").get().count}:null;
+  const pastoralTotals=canReadPastoral?{pastors:db.prepare("SELECT COUNT(*) AS count FROM brother_pastoral_roles WHERE role='pastor' AND ended_on IS NULL").get().count,sheep:db.prepare("SELECT COUNT(DISTINCT a.sheep_brother_id) AS count FROM pastoral_assignments a JOIN brother_pastoral_roles r ON r.brother_id=a.sheep_brother_id AND r.role='sheep' AND r.ended_on IS NULL WHERE a.ended_on IS NULL").get().count}:null;
   const from=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const upcoming=canReadCalendar?listCalendar(user,from,addDays(from,30)).slice(0,8):[];
   const activities=canReadServices||canReadGroups?db.prepare(`SELECT summary,created_at,action FROM (
@@ -407,4 +493,10 @@ function setGroupOccurrence(scheduleId, date, payload) {
   return { schedule_id:scheduleId,event_date:date,...payload };
 }
 
-module.exports = { assignRole, assignSheep, endAssignment, endCoordinatorLink, getCommunityOverview, getLinkedBrother, getOwnProfile, getPastoralHome, getSheepProfile, isCoordinator, linkPastorToCoordinator, listAppointments, listAssignedSheep, listCalendar, mayManageFollowup, pastoralTree, saveAppointment, saveEvent, saveGroupSchedule, setEventOccurrence, setGroupOccurrence, updateAppointment };
+module.exports = {
+  assignRole, assignSheep, endAssignment, endCoordinatorLink, endGroupPastorSheepLinks, endMemberGroupPastorLinks,
+  ensureSheepAssignment, getCommunityOverview, getLinkedBrother, getOwnProfile, getPastoralHome, getSheepProfile,
+  isCoordinator, linkPastorToCoordinator, listAppointments, listAssignedSheep, listCalendar, mayManageFollowup,
+  pastoralTree, saveAppointment, saveEvent, saveGroupSchedule, setEventOccurrence, setGroupOccurrence,
+  syncGroupPastorSheep, syncMemberToGroupPastors, updateAppointment
+};

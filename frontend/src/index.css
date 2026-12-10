@@ -913,6 +913,98 @@ button:disabled {
     color: #b9c4d2;
   }
 
+  .org-board-surface {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(91, 173, 226, 0.18), transparent 28%),
+      radial-gradient(circle at 88% 12%, rgba(241, 196, 15, 0.12), transparent 24%),
+      linear-gradient(160deg, #0b2747 0%, #123a63 48%, #0a1f38 100%);
+  }
+
+  .org-board.org-board-exporting {
+    overflow: visible !important;
+    width: max-content !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .org-board-exporting .org-board-surface {
+    width: max-content !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  .org-board-exporting [data-org-board-sectors] {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow: visible !important;
+    width: max-content !important;
+    max-width: none !important;
+    grid-template-columns: none !important;
+  }
+
+  .org-board-exporting [data-org-board-sectors] > * {
+    flex: 0 0 260px !important;
+    width: 260px !important;
+    min-width: 260px !important;
+    max-width: 260px !important;
+  }
+
+  .org-board-exporting [aria-pressed='true'],
+  .org-board-exporting .ring-2 {
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
+  .org-board-exporting [data-testid='org-board-card'],
+  .org-board-exporting [data-testid='org-board-sector-header'] {
+    border-color: rgba(255, 255, 255, 0.4) !important;
+    box-shadow: none !important;
+  }
+
+  .org-chart-canvas {
+    background: #f7f9fb;
+    border-color: #d7dde5;
+  }
+
+  .org-chart-canvas .react-flow,
+  .org-chart-flow.react-flow {
+    color-scheme: light;
+    --xy-background-color: #f7f9fb;
+    --xy-background-color-default: #f7f9fb;
+    --xy-background-pattern-dots-color-default: #c5ccd6;
+    --xy-minimap-background-color-default: #ffffff;
+    --xy-controls-button-background-color-default: #ffffff;
+    --xy-controls-button-color-default: #1f2937;
+    --xy-controls-button-border-color-default: #e5e7eb;
+    background-color: #f7f9fb !important;
+  }
+
+  .dark .org-chart-canvas .react-flow,
+  .dark .org-chart-flow.react-flow {
+    color-scheme: light;
+    --xy-background-color: #f7f9fb;
+    --xy-background-color-default: #f7f9fb;
+    background-color: #f7f9fb !important;
+  }
+
+  .org-chart-canvas .react-flow__background {
+    background-color: #f7f9fb !important;
+  }
+
+  .org-chart-exporting .react-flow__controls,
+  .org-chart-exporting .react-flow__minimap,
+  .org-chart-exporting .react-flow__panel {
+    display: none !important;
+  }
+
+  .org-chart-canvas .react-flow__edge-text,
+  .org-chart-canvas .react-flow__edge-textbg,
+  .org-chart-canvas .react-flow__edgelabel-renderer {
+    display: none !important;
+  }
+
   .gold-line {
     height: 1px;
     background: linear-gradient(90deg, transparent, rgba(250, 224, 136, 0.9), transparent);

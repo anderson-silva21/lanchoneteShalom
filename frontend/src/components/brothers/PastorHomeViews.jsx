@@ -115,7 +115,10 @@ export function SheepOverview({ pastoralHome, self }) {
         </p>
         <h3 className="mt-1 font-display text-2xl font-semibold">Sua comunidade</h3>
         <p className="mt-2 text-sm">
-          Pastor responsável: {self?.pastor?.pastor_preferred_name || self?.pastor?.pastor_name || 'Sem vínculo ativo'}
+          Pastor{(self?.pastors?.length || 0) === 1 ? '' : 'es'} responsável{(self?.pastors?.length || 0) === 1 ? '' : 'eis'}:{' '}
+          {(self?.pastors || []).length
+            ? (self.pastors.map((item) => item.pastor_preferred_name || item.pastor_name).join(', '))
+            : (self?.pastor?.pastor_preferred_name || self?.pastor?.pastor_name || 'Sem vínculo ativo')}
         </p>
       </section>
       <section>

@@ -107,7 +107,7 @@ export function BrothersManager({
         if (canRead) {
           const [nextGroups, nextMinistries] = await Promise.all([
             api.brotherGroups(),
-            api.brotherMinistries()
+            api.brotherMinistries({ active: 'true' })
           ])
           if (!cancelled) {
             setLocalGroups(Array.isArray(nextGroups) ? nextGroups : [])

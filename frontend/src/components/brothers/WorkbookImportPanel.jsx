@@ -33,7 +33,8 @@ export function WorkbookImportPanel({ onImported, onMessage }) {
       <div>
         <h3 className="font-display text-lg font-semibold">Importar Quadrante</h3>
         <p className="mission-muted mt-1 text-sm">
-          Envie a planilha para atualizar os dados da aba OBRA, vincular as fotos ancoradas na coluna B aos nomes da coluna C e identificar os pastores do serviço Pastoreio. O arquivo é processado sem ser salvo no repositório.
+          Disponível apenas para Admin. Envie a planilha para atualizar a aba OBRA (fotos, serviços, grupos e pastores). Se o arquivo for exatamente
+          {' '}<strong>Quadrante Difusão de São José dos Campos - 2026.xlsx</strong>, o organograma institucional da Difusão também é montado automaticamente.
         </p>
       </div>
       <form onSubmit={importWorkbook} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -61,6 +62,7 @@ export function WorkbookImportPanel({ onImported, onMessage }) {
           {(importResult.createdMinistries || importResult.createdGroups)
             ? `, ${importResult.createdMinistries || 0} serviços e ${importResult.createdGroups || 0} grupos criados automaticamente`
             : ''}
+          {importResult.organization_seeded ? '; organograma SJC 2026 montado na Visão Obra' : ''}
           .
         </p>
       ) : null}
