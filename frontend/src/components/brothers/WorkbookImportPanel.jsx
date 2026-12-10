@@ -33,7 +33,7 @@ export function WorkbookImportPanel({ onImported, onMessage }) {
       <div>
         <h3 className="font-display text-lg font-semibold">Importar Quadrante</h3>
         <p className="mission-muted mt-1 text-sm">
-          Disponível apenas para Admin. Envie a planilha para atualizar a aba OBRA (fotos, serviços, grupos e pastores). Se o arquivo for exatamente
+          Disponível apenas para Admin. Envie a planilha .xlsx (até 64 MB) para atualizar a aba OBRA (fotos, serviços, grupos e pastores). Se o arquivo for exatamente
           {' '}<strong>Quadrante Difusão de São José dos Campos - 2026.xlsx</strong>, o organograma institucional da Difusão também é montado automaticamente.
         </p>
       </div>

@@ -19,7 +19,9 @@ const {
 } = require('../services/brothersService');
 
 const router = express.Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
+// Quadrante SJC 2026 ~22MB; margem para fotos e crescimento da planilha.
+const WORKBOOK_MAX_BYTES = 64 * 1024 * 1024;
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: WORKBOOK_MAX_BYTES, files: 1 } });
 const photoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 const brothersRateLimit = rateLimit({
   windowMs: 60 * 1000,

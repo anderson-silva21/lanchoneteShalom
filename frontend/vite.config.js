@@ -14,7 +14,13 @@ export default defineConfig({
       '192.168.15.2',
       '192.168.15.3',
       '192.168.15.9'
-    ]
+    ],
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:4000',
+        changeOrigin: true
+      }
+    }
   },
   preview: {
     host: '0.0.0.0',
@@ -26,6 +32,12 @@ export default defineConfig({
       '192.168.15.2',
       '192.168.15.3',
       '192.168.15.9'
-    ]
+    ],
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:4000',
+        changeOrigin: true
+      }
+    }
   }
 })
