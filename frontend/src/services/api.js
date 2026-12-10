@@ -100,16 +100,30 @@ async function parseUploadResponse(response, fallbackMessage) {
   } catch (error) {
     if (response.ok) throw error
   }
-  if (!response.ok) throw new Error(payload.message || fallbackMessage)
+  if (!response.ok) {
+    const error = new Error(payload.message || `${fallbackMessage} (HTTP ${response.status})`)
+    error.status = response.status
+    error.payload = payload
+    throw error
+  }
   return payload
 }
 
 async function uploadForm(path, formData) {
-  const response = await fetch(`${API_URL}${path}`, {
-    method: 'POST',
-    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-    body: formData
-  })
+  let response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      body: formData
+    })
+  } catch (error) {
+    throw new Error(
+      error?.message?.includes('Failed to fetch')
+        ? 'Não foi possível conectar à API para enviar o arquivo. Verifique se o backend está no ar.'
+        : (error?.message || 'Não foi possível enviar o arquivo.')
+    )
+  }
   return parseUploadResponse(response, 'Não foi possível enviar o arquivo.')
 }
 

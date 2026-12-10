@@ -201,10 +201,13 @@ function canonicalizeService(rawService) {
 }
 
 function ensureCatalogEntries(source) {
-  const ministryByName = new Map(db.prepare('SELECT id,name FROM ministries WHERE active=1').all().map((item) => [normalize(item.name), item]));
-  const groupByName = new Map(db.prepare('SELECT id,name FROM prayer_groups WHERE active=1').all().map((item) => [normalize(item.name), item]));
-  const insertMinistry = db.prepare("INSERT INTO ministries (name, active) VALUES (?, 1)");
-  const insertGroup = db.prepare("INSERT INTO prayer_groups (name, active) VALUES (?, 1)");
+  // Inclui inativos: nome é UNIQUE; reativar evita SQLITE_CONSTRAINT_UNIQUE na importação.
+  const ministryByName = new Map(db.prepare('SELECT id,name,active FROM ministries').all().map((item) => [normalize(item.name), item]));
+  const groupByName = new Map(db.prepare('SELECT id,name,active FROM prayer_groups').all().map((item) => [normalize(item.name), item]));
+  const insertMinistry = db.prepare('INSERT INTO ministries (name, active) VALUES (?, 1)');
+  const insertGroup = db.prepare('INSERT INTO prayer_groups (name, active) VALUES (?, 1)');
+  const reactivateMinistry = db.prepare("UPDATE ministries SET active=1, updated_at=datetime('now','-3 hours') WHERE id=?");
+  const reactivateGroup = db.prepare("UPDATE prayer_groups SET active=1, updated_at=datetime('now','-3 hours') WHERE id=?");
   const createdMinistries = [];
   const createdGroups = [];
 
@@ -213,17 +216,31 @@ function ensureCatalogEntries(source) {
       const canonical = canonicalizeService(rawService);
       if (!canonical) continue;
       const key = normalize(canonical.serviceName);
-      if (ministryByName.has(key)) continue;
+      const existing = ministryByName.get(key);
+      if (existing) {
+        if (!Number(existing.active)) {
+          reactivateMinistry.run(existing.id);
+          existing.active = 1;
+        }
+        continue;
+      }
       const id = Number(insertMinistry.run(canonical.serviceName).lastInsertRowid);
-      const item = { id, name: canonical.serviceName };
-      ministryByName.set(key, item);
+      ministryByName.set(key, { id, name: canonical.serviceName, active: 1 });
       createdMinistries.push(canonical.serviceName);
     }
     for (const groupName of person.groups) {
       const key = normalize(groupName);
-      if (!key || groupByName.has(key)) continue;
+      if (!key) continue;
+      const existing = groupByName.get(key);
+      if (existing) {
+        if (!Number(existing.active)) {
+          reactivateGroup.run(existing.id);
+          existing.active = 1;
+        }
+        continue;
+      }
       const id = Number(insertGroup.run(groupName).lastInsertRowid);
-      groupByName.set(key, { id, name: groupName });
+      groupByName.set(key, { id, name: groupName, active: 1 });
       createdGroups.push(groupName);
     }
   }
