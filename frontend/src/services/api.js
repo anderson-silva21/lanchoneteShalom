@@ -121,7 +121,8 @@ async function uploadForm(path, formData) {
     throw new Error(
       error?.message?.includes('Failed to fetch')
         ? 'Não foi possível conectar à API para enviar o arquivo. Verifique se o backend está no ar.'
-        : (error?.message || 'Não foi possível enviar o arquivo.')
+        : (error?.message || 'Não foi possível enviar o arquivo.'),
+      { cause: error }
     )
   }
   return parseUploadResponse(response, 'Não foi possível enviar o arquivo.')
