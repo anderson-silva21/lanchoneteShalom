@@ -83,9 +83,16 @@ async function download(path, filename) {
   URL.revokeObjectURL(url)
 }
 
-export async function fetchProtectedImage(path) {
+/** Resolve URL de mídia protegida com API absoluta ou relativa (`VITE_API_URL=/api`). */
+export function resolveProtectedMediaUrl(path, apiUrl = API_URL, origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:4000') {
   if (!path) throw new Error('Imagem indisponível.')
-  const response = await fetch(new URL(path, API_URL), {
+  if (/^https?:\/\//i.test(path)) return path
+  const base = /^https?:\/\//i.test(apiUrl) ? apiUrl : origin
+  return new URL(path, base).href
+}
+
+export async function fetchProtectedImage(path) {
+  const response = await fetch(resolveProtectedMediaUrl(path), {
     headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
     cache: 'no-store'
   })
