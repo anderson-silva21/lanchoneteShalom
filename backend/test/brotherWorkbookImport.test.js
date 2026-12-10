@@ -92,6 +92,29 @@ test('importação da aba OBRA vincula foto pela coluna B e registra pastor pelo
   assert.equal(listed.photo_url, `/api/brothers/${firstId}/photo?source=quadrant`);
 });
 
+test('importação reativa serviço inativo em vez de violar UNIQUE ministries.name', async () => {
+  const inactiveId = Number(db.prepare("INSERT INTO ministries (name, active) VALUES ('Acompanhamento', 0)").run().lastInsertRowid);
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('OBRA');
+  sheet.getRow(1).values = ['Nº', 'Foto', 'Nome', 'Nascimento', 'Serviço 1'];
+  sheet.getRow(2).values = [1, null, 'Outro Irmão', new Date('1992-04-05T00:00:00.000Z'), null, 'Acompanhador'];
+  const form = new FormData();
+  form.append('workbook', new Blob([await workbook.xlsx.writeBuffer()]), 'quadrante-reativa.xlsx');
+  const response = await fetch(`${baseUrl}/brothers/import-workbook`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    body: form
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.createdMinistries, 0);
+  assert.equal(db.prepare('SELECT active FROM ministries WHERE id=?').get(inactiveId).active, 1);
+  assert.equal(
+    db.prepare('SELECT ministry_id FROM brother_ministry_memberships WHERE brother_id=? AND ended_on IS NULL').get(secondId).ministry_id,
+    inactiveId
+  );
+});
+
 test('importação distingue homônimos pelo nome completo e nascimento e preserva cada foto ancorada', async () => {
   const admin = db.prepare("SELECT id FROM users WHERE username='admin'").get();
   const name = 'Maria de Lourdes da Silva';

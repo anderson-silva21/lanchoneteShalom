@@ -10,6 +10,20 @@ function getSqliteErrorResponse(error) {
     };
   }
 
+  if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' && /ministries\.name/.test(error.message)) {
+    return {
+      status: 409,
+      message: 'Já existe um serviço com este nome (mesmo inativo). Reative ou use outro nome.'
+    };
+  }
+
+  if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' && /prayer_groups\.name/.test(error.message)) {
+    return {
+      status: 409,
+      message: 'Já existe um grupo com este nome (mesmo inativo). Reative ou use outro nome.'
+    };
+  }
+
   return {
     status: 400,
     message: 'Dados violam uma regra do banco de dados.'
