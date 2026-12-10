@@ -398,14 +398,17 @@ function CanvasInner({ people, canEdit, onMessage }) {
             height: flowEl.clientHeight || 800
           })
         } catch (fallbackError) {
-          throw new Error(`${formatExportError(primaryError)} | fallback: ${formatExportError(fallbackError)}`)
+          throw new Error(
+            `${formatExportError(primaryError)} | fallback: ${formatExportError(fallbackError)}`,
+            { cause: fallbackError }
+          )
         }
       }
 
       if (!dataUrl || dataUrl === 'data:,') throw new Error('A exportação retornou uma imagem vazia.')
       return dataUrl
     } catch (error) {
-      throw new Error(`Não foi possível gerar a imagem do canvas: ${formatExportError(error)}`)
+      throw new Error(`Não foi possível gerar a imagem do canvas: ${formatExportError(error)}`, { cause: error })
     } finally {
       CSSStyleDeclaration.prototype.getPropertyValue = originalGetPropertyValue
       setExporting(false)

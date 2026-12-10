@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FileImage, Plus } from 'lucide-react'
-import { BOARD_COLOR_SWATCHES, BOARD_ICON_OPTIONS, OrganizationBoard } from './OrganizationBoard'
+import { OrganizationBoard } from './OrganizationBoard'
+import { BOARD_COLOR_SWATCHES, BOARD_ICON_OPTIONS } from './organizationBoardTheme'
 import { OrganizationCanvas } from './OrganizationCanvas'
 import { api } from '../services/api'
 import { hasBrotherPermission } from './brothers/access'
@@ -315,7 +316,7 @@ export function OrganizationExplorer({ user, people }) {
         pixelRatio: 1.5
       })
     } catch (error) {
-      throw new Error(`Não foi possível gerar a imagem: ${formatExportError(error)}`)
+      throw new Error(`Não foi possível gerar a imagem: ${formatExportError(error)}`, { cause: error })
     } finally {
       setExporting(false)
     }
