@@ -17,7 +17,8 @@ const defaultDevelopmentCorsOrigins = [
   'https://intranet.lanchoneteshalom.local'
 ];
 
-const frontendCorsPorts = new Set(['4173', '5173', '5174']);
+// Inclui 4000 quando o Express serve o frontend (SERVE_FRONTEND) na mesma porta da API.
+const frontendCorsPorts = new Set(['4000', '4173', '5173', '5174']);
 
 function parseCorsOrigins(value = '') {
   return String(value || '')

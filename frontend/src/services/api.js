@@ -1,10 +1,9 @@
 import { productFormData } from '../utils/productFormData.js'
 
+// Sempre same-origin /api: Vite (dev/preview) faz proxy; em produção o Express pode servir o dist.
+// Evita upload grande cross-origin para :4000, que em alguns ambientes responde 413 sem JSON.
 const defaultApiUrl = typeof window !== 'undefined'
-  ? (import.meta.env.DEV
-    // No Vite, /api é proxied para :4000 (evita 413 de proxy intermediário em upload grande cross-origin).
-    ? `${window.location.origin}/api`
-    : `${window.location.protocol}//${window.location.hostname || 'localhost'}:4000/api`)
+  ? `${window.location.origin}/api`
   : 'http://localhost:4000/api'
 
 const API_URL = import.meta.env?.VITE_API_URL || defaultApiUrl

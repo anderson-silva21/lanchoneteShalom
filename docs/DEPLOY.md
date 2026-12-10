@@ -34,7 +34,9 @@ pm2 save
 pm2 logs
 ```
 
-O frontend em PM2 usa `vite preview` na porta `4173`. O modo `npm run dev` usa a porta `5173` e deve ficar para desenvolvimento.
+O frontend em PM2 pode usar `vite preview` na porta `4173` (com proxy `/api` → `:4000` no `vite.config.js`). O modo `npm run dev` usa a porta `5173` e deve ficar para desenvolvimento.
+
+Recomendado para upload grande (Quadrante ~22 MB): após `npm run build --prefix frontend`, acesse só o backend na porta `4000`. Com `SERVE_FRONTEND=true` (padrão), o Express serve `frontend/dist` na mesma origem que `/api`, evitando HTTP 413 de proxy/cross-port. Reinicie com `pm2 restart lanchonete-backend --update-env` (e o frontend, se ainda usar preview).
 
 No `backend/.env`, ajuste ao menos:
 
@@ -42,6 +44,7 @@ No `backend/.env`, ajuste ao menos:
 - `CORS_ORIGINS` com todas as URLs do frontend, por exemplo `http://100.82.234.51:4173`.
 - `CORS_ALLOW_PRIVATE_NETWORK_ORIGINS=true` para permitir frontends em IPs privados/Tailscale nas portas `4173`, `5173` e `5174`.
 - `TRUST_PROXY=true` somente quando o backend estiver atras de um proxy confiavel.
+- `SERVE_FRONTEND=true` (padrão) para o backend servir `frontend/dist` na porta da API; use `false` se o estático ficar só no Nginx/Caddy/`vite preview`.
 - `AUTO_BACKUP_ENABLED=true` para manter backup diario ativo.
 - Configure vendedores e WhatsApps da Livraria no painel administrativo; o backend usa essa lista para atribuir carrinhos por round-robin.
 - `PUBLIC_STOREFRONT_URL=https://seudominio.example` para gerar links publicos corretos quando aplicavel.
