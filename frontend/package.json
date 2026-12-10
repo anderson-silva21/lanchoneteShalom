@@ -14,6 +14,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@xyflow/react": "^13.0.3",
+    "html-to-image": "1.11.11",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.14.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.6",

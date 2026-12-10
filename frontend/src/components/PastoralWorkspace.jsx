@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { api } from '../services/api'
@@ -9,7 +9,6 @@ import { PrayerGroupsManager, ServicesManager } from './CommunityAdministration'
 import { AppointmentsPanel } from './brothers/AppointmentsPanel'
 import { CommunityOverview } from './brothers/CommunityOverview'
 import { ModuleNavigation } from './brothers/ModuleNavigation'
-import { PastoralOrgChart } from './brothers/PastoralOrgChart'
 import { PastoralUsersPanel } from './brothers/PastoralUsersPanel'
 import { PastorOverview, SheepOverview, SheepSection } from './brothers/PastorHomeViews'
 import { WorkbookImportPanel } from './brothers/WorkbookImportPanel'
@@ -24,7 +23,6 @@ export function PastoralWorkspace({ user }) {
   const [section, setSection] = useState(() => (
     location.pathname.match(/^\/gestao-irmaos\/(\d+|novo)$/) ? 'people' : 'overview'
   ))
-  const [tree, setTree] = useState(null)
   const [overview, setOverview] = useState(null)
   const [pastoralHome, setPastoralHome] = useState(null)
   const [sheepProfile, setSheepProfile] = useState(null)
@@ -49,7 +47,6 @@ export function PastoralWorkspace({ user }) {
     canReadServices,
     canCalendar,
     canStructure,
-    canReadPastoralTree,
     canSelfAccess,
     canReadAppointments,
     canCreateAppointments,
@@ -98,18 +95,9 @@ export function PastoralWorkspace({ user }) {
     if (catalogsError) setMessage(catalogsError)
   }, [catalogsError])
 
-  const reloadTree = useCallback(async () => {
-    try {
-      setTree(await api.pastoralOrgchart())
-    } catch (error) {
-      setMessage(error.message)
-    }
-  }, [])
-
   useEffect(() => {
-    if (canReadPastoralTree) reloadTree()
     if (canSelfAccess) api.pastoralMe().then(setSelf).catch(() => {})
-  }, [reloadTree, canReadPastoralTree, canSelfAccess, user])
+  }, [canSelfAccess, user])
 
   useEffect(() => {
     api.pastoralOverview().then(setOverview).catch((error) => setMessage(error.message))
@@ -213,20 +201,7 @@ export function PastoralWorkspace({ user }) {
 
       {section === 'groups' && <PrayerGroupsManager user={user} people={people} />}
 
-      {section === 'org' && (
-        <OrganizationExplorer
-          user={user}
-          people={people}
-          pastoralManager={(
-            <details className="border-t border-line pt-3 dark:border-shalom-gold/10">
-              <summary className="min-h-10 cursor-pointer font-semibold">Gerenciar relações pastorais</summary>
-              <div className="pt-3">
-                <PastoralOrgChart tree={tree} people={people} user={user} refresh={reloadTree} />
-              </div>
-            </details>
-          )}
-        />
-      )}
+      {section === 'org' && <OrganizationExplorer user={user} people={people} />}
 
       {section === 'calendar' && (
         <CommunityCalendar

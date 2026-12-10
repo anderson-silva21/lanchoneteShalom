@@ -6,14 +6,14 @@ const path = require('node:path');
 const multer = require('multer');
 const sharp = require('sharp');
 const { db, dbPath } = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
 const { requireAnyBrotherPermission, requireBrotherPermission } = require('../middleware/brotherAccess');
 const { hasBrotherPermission } = require('../services/brotherPermissionsService');
 const { mayManageFollowup } = require('../services/pastoralService');
 const { recordAudit } = require('../services/auditService');
 const { importQuadrantWorkbook } = require('../services/brotherWorkbookImportService');
 const {
-  addMembership, addMinistryNodeMember, createBrother, endGroupPastor, endMembership, getBrother, getPrayerGroup,
+  addMembership, addMinistryNodeMember, createBrother, deleteGroup, deleteMinistry, endGroupPastor, endMembership, getBrother, getPrayerGroup,
   listBrotherPeople, listBrothers, listFollowups, listGroups, listMinistries, ministryStructure, saveFollowup,
   saveGroup, saveGroupPastor, saveMinistry, saveMinistryNode, transferGroupMember, transferMinistryMember, updateBrother
 } = require('../services/brothersService');
@@ -109,7 +109,7 @@ router.put('/:id/photo', requireAnyBrotherPermission('brothers:update', 'brother
   } catch (error) { return next(error); }
 });
 
-router.post('/import-workbook', requireBrotherPermission('brothers:users:manage'), upload.single('workbook'), async (req, res, next) => {
+router.post('/import-workbook', requireRole('admin'), upload.single('workbook'), async (req, res, next) => {
   try {
     const result = await importQuadrantWorkbook(req);
     return res.status(result.status).json(result.body);
@@ -201,8 +201,12 @@ router.patch('/groups/:groupId', requireBrotherPermission('brothers:groups:manag
   return res.json(saveGroup(Number(req.params.groupId), groupSchema.parse(req.body), req.user, req));
 });
 
+router.delete('/groups/:groupId', requireBrotherPermission('brothers:groups:manage'), (req, res) => {
+  return res.json(deleteGroup(Number(req.params.groupId), req.user, req));
+});
+
 router.get('/ministries', requireAnyBrotherPermission('brothers:read', 'brothers:ministries:manage'), (req, res) => {
-  return res.json(listMinistries());
+  return res.json(listMinistries({ active: req.query.active }));
 });
 
 router.post('/ministries', requireBrotherPermission('brothers:ministries:manage'), (req, res) => {
@@ -211,6 +215,10 @@ router.post('/ministries', requireBrotherPermission('brothers:ministries:manage'
 
 router.patch('/ministries/:ministryId', requireBrotherPermission('brothers:ministries:manage'), (req, res) => {
   return res.json(saveMinistry(Number(req.params.ministryId), ministrySchema.parse(req.body), req.user, req));
+});
+
+router.delete('/ministries/:ministryId', requireBrotherPermission('brothers:ministries:manage'), (req, res) => {
+  return res.json(deleteMinistry(Number(req.params.ministryId), req.user, req));
 });
 
 router.get('/ministries/:ministryId/structure', requireAnyBrotherPermission('brothers:read','brothers:ministries:manage'), (req,res)=>res.json(ministryStructure(Number(req.params.ministryId))));

@@ -160,4 +160,112 @@ test('organograma reflete unidades, responsáveis e serviços e preserva vigênc
     body: { name: 'Sem permissão', unit_type: 'Difusão', parent_unit_id: null, active: true }
   });
   assert.equal(denied.response.status, 403);
+
+  const chart = await request('/organization/chart');
+  assert.equal(chart.response.status, 200, JSON.stringify(chart.body));
+  assert.ok(chart.body.nodes.length >= 3);
+  assert.ok(chart.body.edges.some((edge) => edge.kind === 'hierarchy'));
+  const childUnit = chart.body.nodes.find((node) => node.kind === 'unit' && node.title === 'Missão Aparecida do Norte');
+  const parentUnit = chart.body.nodes.find((node) => node.kind === 'unit' && node.title === 'Comunidade Católica Shalom');
+  assert.ok(childUnit && parentUnit);
+  const functional = await request('/organization/chart/edges', {
+    method: 'POST', body: { kind: 'functional', source_node_id: childUnit.id, target_node_id: parentUnit.id, label: 'Consulta' }
+  });
+  assert.equal(functional.response.status, 201, JSON.stringify(functional.body));
+  assert.equal(db.prepare('SELECT parent_unit_id FROM organizational_units WHERE id=?').get(childUnit.unit_id).parent_unit_id, community.body.id);
+  const sector = await request('/organization/chart/nodes', {
+    method: 'POST', body: { kind: 'unit', title: 'Setor Canvas', unit_type: 'Setor', pos_x: 40, pos_y: 40 }
+  });
+  assert.equal(sector.response.status, 201, JSON.stringify(sector.body));
+  const hierarchy = await request('/organization/chart/edges', {
+    method: 'POST', body: { kind: 'hierarchy', source_node_id: sector.body.id, target_node_id: parentUnit.id }
+  });
+  assert.equal(hierarchy.response.status, 201, JSON.stringify(hierarchy.body));
+  assert.equal(db.prepare('SELECT parent_unit_id FROM organizational_units WHERE id=?').get(sector.body.unit_id).parent_unit_id, community.body.id);
+  const moved = await request('/organization/chart/positions', {
+    method: 'PUT', body: { nodes: [{ id: sector.body.id, pos_x: 333, pos_y: 222 }] }
+  });
+  assert.equal(moved.response.status, 200, JSON.stringify(moved.body));
+  assert.equal(moved.body.nodes.find((node) => node.id === sector.body.id).pos_x, 333);
+
+  const serviceBalloon = await request('/organization/chart/nodes', {
+    method: 'POST', body: { kind: 'service', title: 'Serviço Coordenado', pos_x: 80, pos_y: 80 }
+  });
+  assert.equal(serviceBalloon.response.status, 201, JSON.stringify(serviceBalloon.body));
+  const personBalloon = await request('/organization/chart/nodes', {
+    method: 'POST', body: {
+      kind: 'person',
+      brother_id: Number(db.prepare("SELECT id FROM brothers WHERE status='active' ORDER BY id LIMIT 1").get().id),
+      title: 'Coordenador Canvas',
+      pos_x: 120,
+      pos_y: 40
+    }
+  });
+  assert.equal(personBalloon.response.status, 201, JSON.stringify(personBalloon.body));
+  const coordinated = await request('/organization/chart/edges', {
+    method: 'POST',
+    body: { kind: 'hierarchy', source_node_id: serviceBalloon.body.id, target_node_id: personBalloon.body.id }
+  });
+  assert.equal(coordinated.response.status, 201, JSON.stringify(coordinated.body));
+  assert.equal(coordinated.body.label, 'Coordenado por');
+  assert.equal(
+    db.prepare('SELECT responsible_brother_id FROM ministries WHERE id=?').get(serviceBalloon.body.ministry_id).responsible_brother_id,
+    personBalloon.body.brother_id
+  );
+
+  const styled = await request(`/organization/units/${community.body.id}`, {
+    method: 'PATCH',
+    body: {
+      board_accent: '#5b9bd5',
+      board_icon: 'church',
+      board_order: 1
+    }
+  });
+  assert.equal(styled.response.status, 200, JSON.stringify(styled.body));
+  const treeAfterStyle = await request('/organization/tree');
+  assert.equal(treeAfterStyle.response.status, 200, JSON.stringify(treeAfterStyle.body));
+  assert.ok(treeAfterStyle.body.board_settings);
+  const styledUnit = (function findUnit(nodes) {
+    for (const node of nodes || []) {
+      if (node.source_id === community.body.id) return node;
+      const nested = findUnit(node.children);
+      if (nested) return nested;
+    }
+    return null;
+  })(treeAfterStyle.body.units);
+  assert.ok(styledUnit);
+  assert.equal(styledUnit.board_accent, '#5b9bd5');
+  assert.equal(styledUnit.board_icon, 'church');
+  assert.equal(styledUnit.board_order, 1);
+
+  const settings = await request('/organization/board-settings', {
+    method: 'PUT',
+    body: {
+      title_eyebrow: 'Missão Teste',
+      title_override: 'Organograma Editável',
+      footer_text: 'Rodapé institucional'
+    }
+  });
+  assert.equal(settings.response.status, 200, JSON.stringify(settings.body));
+  assert.equal(settings.body.title_eyebrow, 'Missão Teste');
+  assert.equal(settings.body.title_override, 'Organograma Editável');
+  assert.equal(settings.body.footer_text, 'Rodapé institucional');
+
+  const boardService = await request('/organization/services', {
+    method: 'POST',
+    body: {
+      name: 'Serviço da Visão Obra',
+      organizational_unit_id: community.body.id,
+      responsibility_started_on: '2026-01-01',
+      active: true
+    }
+  });
+  assert.equal(boardService.response.status, 201, JSON.stringify(boardService.body));
+  const movedService = await request(`/organization/services/${boardService.body.id}`, {
+    method: 'PATCH',
+    body: { organizational_unit_id: mission.body.id, responsible_brother_id: personBalloon.body.brother_id }
+  });
+  assert.equal(movedService.response.status, 200, JSON.stringify(movedService.body));
+  assert.equal(movedService.body.organizational_unit_id, mission.body.id);
+  assert.equal(movedService.body.responsible_brother_id, personBalloon.body.brother_id);
 });

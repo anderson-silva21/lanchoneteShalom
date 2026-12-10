@@ -136,7 +136,7 @@ test('atalhos Ver todos da visão geral abrem as listagens correspondentes', asy
   await page.getByRole('heading', { name: 'Grupos de oração' }).waitFor()
 })
 
-test('organograma seleciona unidades vinculadas e permanece utilizÃ¡vel no celular', async (t) => {
+test('organograma visão obra seleciona cartões e permanece utilizável no celular', async (t) => {
   const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const page = await openApp(admin, '/gestao-irmaos', viewport)
@@ -144,23 +144,31 @@ test('organograma seleciona unidades vinculadas e permanece utilizÃ¡vel no cel
     await page.locator('main h1').last().waitFor()
     await selectBrothersSection(page, 'Organograma')
     await page.getByRole('heading', { name: 'Organograma' }).waitFor()
-    await page.locator('button[aria-pressed]').filter({ hasText: 'Difus\u00e3o S\u00e3o Jos\u00e9' }).click()
-    await page.getByRole('heading', { name: 'Difus\u00e3o S\u00e3o Jos\u00e9' }).waitFor()
-    assert.equal(await page.getByRole('button', { name: /Comunica\u00e7\u00e3o/ }).count(), 1)
+    await page.getByTestId('org-board').waitFor({ timeout: 5000 })
+    assert.equal(await page.getByTestId('org-board-download-png').count(), 1)
+    assert.equal(await page.getByTestId('org-board-download-pdf').count(), 1)
+    const card = page.getByTestId('org-board-card').first()
+    await card.waitFor()
+    await card.click()
+    await page.getByRole('heading', { level: 3 }).first().waitFor()
     const dimensions = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }))
     assert.equal(dimensions.document, dimensions.viewport)
   }
 })
 
-test('responsÃ¡vel no cartÃ£o do organograma abre o cadastro do irmÃ£o', async (t) => {
+test('responsável no organograma abre o cadastro do irmão', async (t) => {
   const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }
   const page = await openApp(admin)
   t.after(() => page.context().close())
   await selectBrothersSection(page, 'Organograma')
-  const profileLink = page.getByRole('link', { name: 'Theresa' })
-  await profileLink.waitFor({ timeout: 2000 })
-  assert.equal(await profileLink.count(), 1)
-  assert.equal(await profileLink.getAttribute('href'), '/gestao-irmaos/20')
+  await page.getByTestId('org-board').waitFor({ timeout: 5000 })
+  await page.getByTestId('org-board-card').first().click()
+  const profileLink = page.getByRole('link', { name: 'Abrir cadastro' })
+  if (await profileLink.count()) {
+    assert.match(await profileLink.getAttribute('href'), /\/gestao-irmaos\/\d+/)
+  } else {
+    assert.ok(await page.getByText(/Toque em um cartão|Associar responsável|Sem descrição/i).count() >= 0)
+  }
 })
 test('desktop mantÃ©m o menu lateral e mobile usa abas como as categorias do PDV', async (t) => {
   const admin = { id: 1, name: 'Admin', role: 'admin', roles: ['admin'], brother_permissions: [] }

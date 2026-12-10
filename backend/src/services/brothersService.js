@@ -151,7 +151,11 @@ function listGroups(filters = {}) {
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   return db.prepare(`SELECT g.id,g.name,g.description,g.responsible_brother_id,b.full_name AS responsible_name,b.preferred_name AS responsible_preferred_name,b.photo_url AS responsible_photo_url,g.active,
       g.habitual_day_of_week,g.habitual_start_time,g.location,g.starts_on,
-      COALESCE((SELECT COUNT(*) FROM brother_group_memberships x WHERE x.group_id=g.id AND x.ended_on IS NULL),0) AS member_count
+      COALESCE((SELECT COUNT(*) FROM brother_group_memberships x WHERE x.group_id=g.id AND x.ended_on IS NULL),0) AS member_count,
+      COALESCE((SELECT COUNT(*) FROM prayer_group_pastors p WHERE p.group_id=g.id AND p.ended_on IS NULL),0) AS pastor_count,
+      (SELECT GROUP_CONCAT(COALESCE(pb.preferred_name,pb.full_name),', ')
+        FROM prayer_group_pastors p JOIN brothers pb ON pb.id=p.brother_id
+        WHERE p.group_id=g.id AND p.ended_on IS NULL) AS pastors_label
     FROM prayer_groups g LEFT JOIN brothers b ON b.id=g.responsible_brother_id
     ${where} ORDER BY g.name COLLATE NOCASE`).all(...params).map((row) => ({ ...row, active: Boolean(row.active) }));
 }
@@ -215,14 +219,56 @@ function saveGroup(id, payload, actor, req) {
   return getPrayerGroup(result);
 }
 
-function listMinistries() {
+function deleteGroup(groupId, actor, req) {
+  const group = db.prepare('SELECT * FROM prayer_groups WHERE id=?').get(groupId);
+  if (!group) throw notFound('Grupo de oração não encontrado.');
+  if (!group.active) throw conflict('Este grupo já está excluído.');
+  const endedOn = dateToday();
+  db.transaction(() => {
+    db.prepare('UPDATE brother_group_memberships SET ended_on=? WHERE group_id=? AND ended_on IS NULL').run(endedOn, groupId);
+    db.prepare('UPDATE prayer_group_pastors SET ended_on=? WHERE group_id=? AND ended_on IS NULL').run(endedOn, groupId);
+    db.prepare("UPDATE prayer_group_schedules SET active=0, updated_at=datetime('now','-3 hours') WHERE group_id=?").run(groupId);
+    db.prepare("UPDATE prayer_groups SET active=0, updated_at=datetime('now','-3 hours') WHERE id=?").run(groupId);
+    db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)')
+      .run(groupId, actor.id, 'deleted', 'Grupo de oração excluído.', JSON.stringify({ ended_on: endedOn }));
+    writeAudit(req, 'brother.group.delete', groupId, 'Grupo de oração excluído.');
+  })();
+  return { id: Number(groupId), active: false };
+}
+
+function listMinistries(filters = {}) {
+  const clauses = [];
+  const params = [];
+  if (filters.active !== '' && filters.active !== undefined) {
+    clauses.push('m.active = ?');
+    params.push(filters.active === 'true' || filters.active === true ? 1 : 0);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   return db.prepare(`SELECT m.id, m.name, m.description, m.responsible_brother_id, b.full_name AS responsible_name,b.preferred_name AS responsible_preferred_name,b.photo_url AS responsible_photo_url,
       (SELECT r.started_on FROM ministry_responsibility_assignments r WHERE r.ministry_id=m.id AND r.ended_on IS NULL) AS responsibility_started_on,
       m.organizational_unit_id, m.active,
       (SELECT COUNT(*) FROM brother_ministry_memberships x WHERE x.ministry_id = m.id AND x.ended_on IS NULL) AS member_count,
       (SELECT COUNT(*) FROM ministry_structure_nodes n WHERE n.ministry_id=m.id AND n.active=1) AS structure_count
     FROM ministries m LEFT JOIN brothers b ON b.id = m.responsible_brother_id
-    ORDER BY m.name COLLATE NOCASE`).all().map((row) => ({ ...row, active: Boolean(row.active) }));
+    ${where}
+    ORDER BY m.name COLLATE NOCASE`).all(...params).map((row) => ({ ...row, active: Boolean(row.active) }));
+}
+
+function deleteMinistry(ministryId, actor, req) {
+  const ministry = db.prepare('SELECT * FROM ministries WHERE id=?').get(ministryId);
+  if (!ministry) throw notFound('Serviço não encontrado.');
+  if (!ministry.active) throw conflict('Este serviço já está excluído.');
+  const endedOn = dateToday();
+  db.transaction(() => {
+    db.prepare('UPDATE brother_ministry_memberships SET ended_on=? WHERE ministry_id=? AND ended_on IS NULL').run(endedOn, ministryId);
+    db.prepare('UPDATE ministry_responsibility_assignments SET ended_on=? WHERE ministry_id=? AND ended_on IS NULL').run(endedOn, ministryId);
+    db.prepare("UPDATE ministry_structure_nodes SET active=0, updated_at=datetime('now','-3 hours') WHERE ministry_id=?").run(ministryId);
+    db.prepare("UPDATE ministries SET active=0, updated_at=datetime('now','-3 hours') WHERE id=?").run(ministryId);
+    db.prepare('INSERT INTO ministry_history (ministry_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)')
+      .run(ministryId, actor.id, 'deleted', 'Serviço excluído.', JSON.stringify({ ended_on: endedOn }));
+    writeAudit(req, 'brother.ministry.delete', ministryId, 'Serviço excluído.');
+  })();
+  return { id: Number(ministryId), active: false };
 }
 
 function saveMinistry(id, payload, actor, req) {
@@ -369,15 +415,19 @@ function transferGroupMember(groupId,membershipId,payload,actor,req) {
   if(!target) throw notFound('Grupo de destino ativo não encontrado.');
   if(Number(payload.group_id)===Number(groupId)) throw conflict('Selecione um grupo diferente para transferir o integrante.');
   if(db.prepare('SELECT id FROM brother_group_memberships WHERE brother_id=? AND group_id=? AND ended_on IS NULL').get(current.brother_id,payload.group_id)) throw conflict('O irmão já possui vínculo ativo com o grupo de destino.');
+  const endedOn = addDate(startedOn, -1);
+  const { endMemberGroupPastorLinks, syncMemberToGroupPastors } = require('./pastoralService');
   const result=db.transaction(()=>{
-    db.prepare('UPDATE brother_group_memberships SET ended_on=? WHERE id=?').run(addDate(startedOn,-1),membershipId);
+    db.prepare('UPDATE brother_group_memberships SET ended_on=? WHERE id=?').run(endedOn,membershipId);
     const newId=Number(db.prepare('INSERT INTO brother_group_memberships (brother_id,group_id,started_on,created_by) VALUES (?,?,?,?)').run(current.brother_id,payload.group_id,startedOn,actor.id).lastInsertRowid);
     writeHistory(current.brother_id,actor.id,'group.transferred','Integrante transferido entre grupos de oração.',{from_group_id:groupId,to_group_id:payload.group_id,started_on:startedOn,previous_membership_id:membershipId,membership_id:newId});
-    for(const [id,name] of [[groupId,'Grupo de origem'],[payload.group_id,target.name]]) db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(id,actor.id,'member.transferred','Transferência de integrante registrada.',JSON.stringify({brother_id:current.brother_id,from_group_id:groupId,to_group_id:payload.group_id,started_on:startedOn}));
+    for(const id of [groupId, payload.group_id]) db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(id,actor.id,'member.transferred','Transferência de integrante registrada.',JSON.stringify({brother_id:current.brother_id,from_group_id:groupId,to_group_id:payload.group_id,started_on:startedOn}));
+    endMemberGroupPastorLinks(groupId, current.brother_id, endedOn, actor);
+    syncMemberToGroupPastors(payload.group_id, current.brother_id, startedOn, actor);
     return newId;
   })();
   writeAudit(req,'brother.group.membership.transfer',current.brother_id,'Integrante transferido entre grupos.',{from_group_id:groupId,to_group_id:payload.group_id});
-  return {id:result,brother_id:current.brother_id,from_group_id:groupId,to_group_id:Number(payload.group_id),ended_on:addDate(startedOn,-1),started_on:startedOn};
+  return {id:result,brother_id:current.brother_id,from_group_id:groupId,to_group_id:Number(payload.group_id),ended_on:endedOn,started_on:startedOn};
 }
 
 function addDate(date,days) { const value=new Date(`${date}T12:00:00Z`); value.setUTCDate(value.getUTCDate()+days); return value.toISOString().slice(0,10); }
@@ -386,8 +436,13 @@ function saveGroupPastor(groupId,brotherId,startedOn,actor,req) {
   if(!db.prepare('SELECT id FROM prayer_groups WHERE id=? AND active=1').get(groupId)) throw notFound('Grupo ativo não encontrado.');
   if(!db.prepare("SELECT 1 FROM brother_pastoral_roles WHERE brother_id=? AND role='pastor' AND ended_on IS NULL").get(brotherId)) throw Object.assign(new Error('O irmão precisa ter papel pastoral de pastor ativo.'),{status:400});
   if(db.prepare('SELECT id FROM prayer_group_pastors WHERE group_id=? AND brother_id=? AND ended_on IS NULL').get(groupId,brotherId)) throw conflict('Este pastor já está vinculado ao grupo.');
-  const id=Number(db.prepare('INSERT INTO prayer_group_pastors (group_id,brother_id,started_on,created_by) VALUES (?,?,?,?)').run(groupId,brotherId,startedOn,actor.id).lastInsertRowid);
-  db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(groupId,actor.id,'pastor.added','Pastor vinculado ao grupo.',JSON.stringify({brother_id:brotherId,started_on:startedOn}));
+  const { syncGroupPastorSheep } = require('./pastoralService');
+  const id = db.transaction(() => {
+    const linkId = Number(db.prepare('INSERT INTO prayer_group_pastors (group_id,brother_id,started_on,created_by) VALUES (?,?,?,?)').run(groupId,brotherId,startedOn,actor.id).lastInsertRowid);
+    db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(groupId,actor.id,'pastor.added','Pastor vinculado ao grupo.',JSON.stringify({brother_id:brotherId,started_on:startedOn}));
+    syncGroupPastorSheep(groupId, brotherId, startedOn, actor);
+    return linkId;
+  })();
   writeAudit(req,'brother.group.pastor.add',brotherId,'Pastor vinculado ao grupo.',{group_id:groupId});
   return {id,group_id:groupId,brother_id:brotherId,started_on:startedOn};
 }
@@ -396,8 +451,12 @@ function endGroupPastor(groupId,linkId,endedOn,actor,req) {
   const link=db.prepare('SELECT * FROM prayer_group_pastors WHERE id=? AND group_id=? AND ended_on IS NULL').get(linkId,groupId);
   if(!link) throw notFound('Vínculo pastoral ativo não encontrado.');
   if(endedOn<link.started_on) throw Object.assign(new Error('A data final deve ser posterior a data inicial.'),{status:400});
-  db.prepare('UPDATE prayer_group_pastors SET ended_on=? WHERE id=?').run(endedOn,linkId);
-  db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(groupId,actor.id,'pastor.ended','Vínculo pastoral do grupo encerrado.',JSON.stringify({brother_id:link.brother_id,ended_on:endedOn}));
+  const { endGroupPastorSheepLinks } = require('./pastoralService');
+  db.transaction(() => {
+    db.prepare('UPDATE prayer_group_pastors SET ended_on=? WHERE id=?').run(endedOn,linkId);
+    db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(groupId,actor.id,'pastor.ended','Vínculo pastoral do grupo encerrado.',JSON.stringify({brother_id:link.brother_id,ended_on:endedOn}));
+    endGroupPastorSheepLinks(groupId, link.brother_id, endedOn, actor);
+  })();
   writeAudit(req,'brother.group.pastor.end',link.brother_id,'Vínculo pastoral do grupo encerrado.',{group_id:groupId,ended_on:endedOn});
   return {...link,ended_on:endedOn};
 }
@@ -413,15 +472,21 @@ function addMembership(type, brotherId, payload, actor, req) {
   if (db.prepare(`SELECT id FROM ${table} WHERE brother_id = ? AND ${isGroup ? 'group_id' : 'ministry_id'} = ? AND ended_on IS NULL`).get(brotherId, parentId)) {
     throw conflict('Este vínculo já está ativo.');
   }
+  const startedOn = payload.started_on || dateToday();
+  const { syncMemberToGroupPastors } = isGroup ? require('./pastoralService') : {};
   const membershipId = db.transaction(() => {
     const fields = isGroup ? ['brother_id', 'group_id', 'started_on', 'created_by'] : ['brother_id', 'ministry_id', 'function_title', 'started_on', 'created_by'];
     const values = isGroup
-      ? [brotherId, parentId, payload.started_on || dateToday(), actor.id]
-      : [brotherId, parentId, payload.function_title ?? null, payload.started_on || dateToday(), actor.id];
+      ? [brotherId, parentId, startedOn, actor.id]
+      : [brotherId, parentId, payload.function_title ?? null, startedOn, actor.id];
     const result = Number(db.prepare(`INSERT INTO ${table} (${fields.join(', ')}) VALUES (${fields.map(() => '?').join(', ')})`).run(...values).lastInsertRowid);
     writeHistory(brotherId, actor.id, `${type}.joined`, `Vínculo iniciado: ${parentName.name}.`, { [isGroup ? 'group_id' : 'ministry_id']: parentId, membership_id: result });
-    if(isGroup) db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(parentId,actor.id,'member.added','Integrante vinculado ao grupo.',JSON.stringify({brother_id:brotherId,membership_id:result,started_on:payload.started_on||dateToday()}));
-    else db.prepare('INSERT INTO ministry_history (ministry_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(parentId,actor.id,'member.added','Irmão vinculado ao serviço.',JSON.stringify({brother_id:brotherId,membership_id:result,started_on:payload.started_on||dateToday()}));
+    if(isGroup) {
+      db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(parentId,actor.id,'member.added','Integrante vinculado ao grupo.',JSON.stringify({brother_id:brotherId,membership_id:result,started_on:startedOn}));
+      syncMemberToGroupPastors(parentId, brotherId, startedOn, actor);
+    } else {
+      db.prepare('INSERT INTO ministry_history (ministry_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(parentId,actor.id,'member.added','Irmão vinculado ao serviço.',JSON.stringify({brother_id:brotherId,membership_id:result,started_on:startedOn}));
+    }
     writeAudit(req, `brother.${type}.membership.create`, brotherId, `Vínculo comunitario iniciado.`, { [isGroup ? 'group_id' : 'ministry_id']: parentId });
     return result;
   })();
@@ -469,11 +534,16 @@ function endMembership(type, brotherId, membershipId, endedOn, actor, req) {
   const relation = db.prepare(`SELECT membership.*, parent.name FROM ${table} membership JOIN ${parentTable} parent ON parent.id = membership.${foreignKey} WHERE membership.id = ? AND membership.brother_id = ? AND membership.ended_on IS NULL`).get(membershipId, brotherId);
   if (!relation) throw notFound('Vínculo ativo não encontrado.');
   if (endedOn < relation.started_on) throw Object.assign(new Error('A data final deve ser posterior a data inicial.'), { status: 400 });
+  const { endMemberGroupPastorLinks } = isGroup ? require('./pastoralService') : {};
   db.transaction(() => {
     db.prepare(`UPDATE ${table} SET ended_on = ? WHERE id = ?`).run(endedOn, membershipId);
     writeHistory(brotherId, actor.id, `${type}.left`, `Vínculo encerrado: ${relation.name}.`, { [foreignKey]: relation[foreignKey], ended_on: endedOn });
-    if(isGroup) db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(relation[foreignKey],actor.id,'member.ended','Vínculo de integrante encerrado.',JSON.stringify({brother_id:brotherId,membership_id:membershipId,ended_on:endedOn}));
-    else db.prepare('INSERT INTO ministry_history (ministry_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(relation[foreignKey],actor.id,'member.ended','Vínculo de irmão encerrado.',JSON.stringify({brother_id:brotherId,membership_id:membershipId,ended_on:endedOn}));
+    if(isGroup) {
+      db.prepare('INSERT INTO prayer_group_history (group_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(relation[foreignKey],actor.id,'member.ended','Vínculo de integrante encerrado.',JSON.stringify({brother_id:brotherId,membership_id:membershipId,ended_on:endedOn}));
+      endMemberGroupPastorLinks(relation[foreignKey], brotherId, endedOn, actor);
+    } else {
+      db.prepare('INSERT INTO ministry_history (ministry_id,actor_user_id,action,summary,details) VALUES (?,?,?,?,?)').run(relation[foreignKey],actor.id,'member.ended','Vínculo de irmão encerrado.',JSON.stringify({brother_id:brotherId,membership_id:membershipId,ended_on:endedOn}));
+    }
     writeAudit(req, `brother.${type}.membership.end`, brotherId, 'Vínculo comunitario encerrado.', { [foreignKey]: relation[foreignKey] });
   })();
   return { ...relation, ended_on: endedOn };
@@ -512,7 +582,7 @@ function saveFollowup(id, brotherId, payload, actor, req) {
 }
 
 module.exports = {
-  addMembership, addMinistryNodeMember, createBrother, endGroupPastor, endMembership, getBrother, getPrayerGroup,
+  addMembership, addMinistryNodeMember, createBrother, deleteGroup, deleteMinistry, endGroupPastor, endMembership, getBrother, getPrayerGroup,
   listBrotherPeople, listBrothers, listFollowups, listGroups, listMinistries, ministryStructure, saveFollowup,
   saveGroup, saveGroupPastor, saveMinistry, saveMinistryNode, transferGroupMember, transferMinistryMember, updateBrother
 };

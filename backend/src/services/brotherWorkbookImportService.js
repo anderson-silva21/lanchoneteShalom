@@ -4,6 +4,7 @@ const ExcelJS = require('exceljs');
 const sharp = require('sharp');
 const { db, dbPath } = require('../db');
 const { recordAudit } = require('./auditService');
+const { isSjcQuadrante2026Filename, seedSjcOrganizationChart } = require('./organizationSeedService');
 
 const PHOTO_COLUMN = 1; // coluna B (0-based)
 const NAME_COLUMN = 3;
@@ -409,19 +410,28 @@ async function importQuadrantWorkbook(req) {
     serviceLinks: [...source.values()].reduce((total, person) => total + person.ministries.length, 0),
     groupLinks: [...source.values()].reduce((total, person) => total + person.groups.length, 0),
     createdMinistries: createdMinistries.length,
-    createdGroups: createdGroups.length
+    createdGroups: createdGroups.length,
+    organization_seeded: false
   };
+
+  let message = 'Importação da aba OBRA concluída.';
+  if (isSjcQuadrante2026Filename(req.file.originalname)) {
+    const org = seedSjcOrganizationChart(req.user, req);
+    result.organization_seeded = true;
+    result.organization = org;
+    message = 'Importação da aba OBRA concluída e organograma da Difusão São José dos Campos 2026 montado.';
+  }
 
   recordAudit({
     req,
     strict: true,
     action: 'brothers.workbook.import',
     entityType: 'brother',
-    summary: 'Planilha OBRA importada para a Gestão de Irmãos.',
+    summary: message,
     metadata: result
   });
 
-  return { status: 200, body: { message: 'Importação da aba OBRA concluída.', ...result } };
+  return { status: 200, body: { message, ...result } };
 }
 
 module.exports = {

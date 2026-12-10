@@ -68,7 +68,11 @@ test('importação da aba OBRA vincula foto pela coluna B e registra pastor pelo
   form.append('workbook', new Blob([bytes]), 'quadrante.xlsx');
   const response = await fetch(`${baseUrl}/brothers/import-workbook`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: form });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { message: 'Importação da aba OBRA concluída.', people: 3, created: 1, photos: 1, pastors: 1, serviceLinks: 2, groupLinks: 1, createdMinistries: 0, createdGroups: 0 });
+  assert.deepEqual(await response.json(), {
+    message: 'Importação da aba OBRA concluída.',
+    people: 3, created: 1, photos: 1, pastors: 1, serviceLinks: 2, groupLinks: 1,
+    createdMinistries: 0, createdGroups: 0, organization_seeded: false
+  });
   assert.equal(db.prepare('SELECT photo_url FROM brothers WHERE id=?').get(firstId).photo_url, `/api/brothers/${firstId}/photo?source=quadrant`);
   assert.equal(db.prepare('SELECT photo_url FROM brothers WHERE id=?').get(secondId).photo_url, `/api/brothers/${secondId}/photo?source=manual`);
   assert.equal(db.prepare('SELECT photo_url FROM brothers WHERE id=?').get(unrelatedPhotoBrotherId).photo_url, `/api/brothers/${unrelatedPhotoBrotherId}/photo`);
@@ -116,6 +120,62 @@ test('importação distingue homônimos pelo nome completo e nascimento e preser
   const twoBuffer = await sharp(secondImage).rotate().resize(512, 512, { fit: 'cover' }).webp({ quality: 84 }).toBuffer();
   assert.deepEqual(fs.readFileSync(path.join(photoDir, `${oneId}.webp`)), oneBuffer);
   assert.deepEqual(fs.readFileSync(path.join(photoDir, `${twoId}.webp`)), twoBuffer);
+});
+
+test('importação do Quadrante SJC 2026 monta o organograma institucional', async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('OBRA');
+  sheet.getRow(1).values = ['Nº', 'Foto', 'Nome', 'Nascimento', 'Serviço 1'];
+  sheet.getRow(2).values = [1, null, 'Theresa Silva', new Date('1980-01-01T00:00:00.000Z'), null, 'Obra'];
+  const form = new FormData();
+  form.append(
+    'workbook',
+    new Blob([await workbook.xlsx.writeBuffer()]),
+    'Quadrante Difusão de São José dos Campos - 2026.xlsx'
+  );
+  const response = await fetch(`${baseUrl}/brothers/import-workbook`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    body: form
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.organization_seeded, true);
+  assert.equal(body.message.includes('organograma'), true);
+  const diffusion = db.prepare("SELECT id, name FROM organizational_units WHERE name='Difusão São José dos Campos' AND active=1").get();
+  assert.ok(diffusion);
+  const sectors = db.prepare(`
+    SELECT name FROM organizational_units
+    WHERE parent_unit_id=? AND active=1
+    ORDER BY COALESCE(board_order, 9999), name
+  `).all(diffusion.id).map((row) => row.name);
+  assert.deepEqual(sectors, [
+    'Promotoria Apostólica', 'Primeiro Anúncio', 'Pastoreio', 'CEV', 'Providência'
+  ]);
+  const settings = db.prepare('SELECT title_override FROM organization_board_settings WHERE id=1').get();
+  assert.equal(settings?.title_override, 'Difusão São José dos Campos');
+  assert.ok(db.prepare('SELECT COUNT(*) AS total FROM organization_chart_nodes').get().total > 0);
+});
+
+test('importação do workbook exige perfil Admin', async () => {
+  const brothersUserId = Number(db.prepare(`
+    INSERT INTO users (name, username, email, password_hash, role, active)
+    VALUES ('Gestor Irmãos', 'brothers-import', 'brothers-import@test.local', 'x', 'brothers', 1)
+  `).run().lastInsertRowid);
+  db.prepare("INSERT INTO brother_permissions (user_id, permission, granted_by) VALUES (?, 'brothers:users:manage', ?)")
+    .run(brothersUserId, brothersUserId);
+  const brothersUser = db.prepare('SELECT * FROM users WHERE id=?').get(brothersUserId);
+  const brothersToken = signUser(publicUser(brothersUser));
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet('OBRA');
+  const form = new FormData();
+  form.append('workbook', new Blob([await workbook.xlsx.writeBuffer()]), 'outro.xlsx');
+  const response = await fetch(`${baseUrl}/brothers/import-workbook`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${brothersToken}` },
+    body: form
+  });
+  assert.equal(response.status, 403);
 });
 
 test('âncora com rowOff em linha alta usa o centro vertical da foto', () => {

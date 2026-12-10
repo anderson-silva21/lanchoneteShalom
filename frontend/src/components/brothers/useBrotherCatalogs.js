@@ -36,7 +36,7 @@ export function useBrotherCatalogs(access) {
       }
       if (access.canReadServices) {
         tasks.push(
-          api.brotherMinistries()
+          api.brotherMinistries({ active: 'true' })
             .then((items) => setMinistries(Array.isArray(items) ? items : []))
             .catch(() => setMinistries([]))
         )

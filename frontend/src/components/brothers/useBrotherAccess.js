@@ -19,6 +19,7 @@ export function useBrotherAccess(user) {
     const canUpdateFollowups = perm(user, 'brothers:followups:update')
     const canSelfAccess = perm(user, 'brothers:self:access')
     const canManageUsers = perm(user, 'brothers:users:manage')
+    const isAdmin = user?.role === 'admin' || user?.roles?.includes('admin')
 
     const canReadGroups = canRead || canManageGroups
     const canReadServices = canRead || canManageMinistries
@@ -42,7 +43,7 @@ export function useBrotherAccess(user) {
       canUpdateFollowups,
       canSelfAccess,
       canManageUsers,
-      canImportWorkbook: canManageUsers,
+      canImportWorkbook: isAdmin,
       canReadGroups,
       canReadServices,
       canCalendar,

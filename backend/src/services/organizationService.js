@@ -1,11 +1,72 @@
 const { db } = require('../db');
 const { hasBrotherPermission } = require('./brotherPermissionsService');
 const { recordAudit } = require('./auditService');
-const { addMembership, addMinistryNodeMember, createBrother, listMinistries, ministryStructure, getPrayerGroup } = require('./brothersService');
+const { addMembership, addMinistryNodeMember, createBrother, listMinistries, ministryStructure, getPrayerGroup, saveMinistry } = require('./brothersService');
 const { pastoralTree } = require('./pastoralService');
+const { brazilDate } = require('../utils/time');
 
 function failure(status, message) {
   return Object.assign(new Error(message), { status });
+}
+
+const BOARD_ICON_KEYS = new Set(['music', 'users', 'church', 'heart', 'book', 'cross', 'star', 'flame', 'handshake', 'landmark']);
+
+function normalizeHexColor(value, fieldName) {
+  if (value === null || value === undefined || value === '') return null;
+  const hex = String(value).trim();
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) throw failure(400, `${fieldName} inválida. Use o formato #RRGGBB.`);
+  return hex.toLowerCase();
+}
+
+function normalizeBoardIcon(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const key = String(value).trim().toLowerCase();
+  if (!BOARD_ICON_KEYS.has(key)) throw failure(400, 'Ícone do organograma inválido.');
+  return key;
+}
+
+function getBoardSettings() {
+  const row = db.prepare('SELECT id, title_eyebrow, title_override, footer_text, updated_at, updated_by FROM organization_board_settings WHERE id = 1').get()
+    || { id: 1, title_eyebrow: 'Organograma institucional', title_override: null, footer_text: null, updated_at: null, updated_by: null };
+  return {
+    id: row.id,
+    title_eyebrow: row.title_eyebrow || 'Organograma institucional',
+    title_override: row.title_override || null,
+    footer_text: row.footer_text || null,
+    updated_at: row.updated_at || null,
+    updated_by: row.updated_by || null
+  };
+}
+
+function saveBoardSettings(payload, actor, req = null) {
+  if (!hasBrotherPermission(actor, 'brothers:pastoral:manage')) {
+    throw failure(403, 'Sem permissão para editar a aparência do organograma.');
+  }
+  const current = getBoardSettings();
+  const next = {
+    title_eyebrow: payload.title_eyebrow !== undefined ? (payload.title_eyebrow || null) : current.title_eyebrow,
+    title_override: payload.title_override !== undefined ? (payload.title_override || null) : current.title_override,
+    footer_text: payload.footer_text !== undefined ? (payload.footer_text || null) : current.footer_text
+  };
+  db.prepare(`INSERT INTO organization_board_settings (id, title_eyebrow, title_override, footer_text, updated_by, updated_at)
+    VALUES (1, ?, ?, ?, ?, datetime('now','-3 hours'))
+    ON CONFLICT(id) DO UPDATE SET
+      title_eyebrow=excluded.title_eyebrow,
+      title_override=excluded.title_override,
+      footer_text=excluded.footer_text,
+      updated_by=excluded.updated_by,
+      updated_at=excluded.updated_at`).run(next.title_eyebrow, next.title_override, next.footer_text, actor.id);
+  recordAudit({
+    req,
+    user: actor,
+    strict: true,
+    action: 'organization.board_settings.updated',
+    entityType: 'organization_board_settings',
+    entityId: 1,
+    summary: 'Aparência do organograma atualizada.',
+    metadata: next
+  });
+  return getBoardSettings();
 }
 
 function writeHistory(unitId, actor, req, action, summary, details) {
@@ -31,29 +92,84 @@ function validateUnitParent(parentId, currentId = null) {
 function saveUnit(id, payload, actor, req) {
   const existing = id ? db.prepare('SELECT * FROM organizational_units WHERE id=?').get(id) : null;
   if (id && !existing) throw failure(404, 'Unidade organizacional não encontrada.');
-  validateUnitParent(payload.parent_unit_id, id);
+
+  const parentUnitId = payload.parent_unit_id !== undefined ? payload.parent_unit_id : (existing?.parent_unit_id ?? null);
+  const unitType = payload.unit_type !== undefined ? payload.unit_type : (existing?.unit_type || 'Unidade');
+  const name = payload.name !== undefined ? payload.name : existing?.name;
+  const description = payload.description !== undefined ? payload.description : (existing?.description ?? null);
+  const startedOn = payload.started_on !== undefined ? payload.started_on : (existing?.started_on || brazilDate());
+  const active = payload.active !== undefined ? Boolean(payload.active) : (existing ? Boolean(existing.active) : true);
+  const boardAccent = payload.board_accent !== undefined
+    ? normalizeHexColor(payload.board_accent, 'Cor do organograma')
+    : (existing?.board_accent || null);
+  const boardSoft = payload.board_soft !== undefined
+    ? normalizeHexColor(payload.board_soft, 'Cor suave do organograma')
+    : (existing?.board_soft || null);
+  const boardIcon = payload.board_icon !== undefined
+    ? normalizeBoardIcon(payload.board_icon)
+    : (existing?.board_icon || null);
+  const boardOrder = payload.board_order !== undefined
+    ? (payload.board_order === null || payload.board_order === '' ? null : Number(payload.board_order))
+    : (existing?.board_order ?? null);
+
+  if (!name || String(name).trim().length < 2) throw failure(400, 'Informe o nome da unidade.');
+  if (boardOrder !== null && (!Number.isInteger(boardOrder) || boardOrder < 0 || boardOrder > 9999)) {
+    throw failure(400, 'Ordem do organograma inválida.');
+  }
+
+  validateUnitParent(parentUnitId, id);
   const duplicate = db.prepare(`SELECT id FROM organizational_units WHERE lower(name)=lower(?) AND parent_unit_id IS ? AND id<>?`)
-    .get(payload.name, payload.parent_unit_id ?? null, id || 0);
+    .get(name, parentUnitId ?? null, id || 0);
   if (duplicate) throw failure(409, 'Já existe uma unidade com este nome neste nivel.');
 
   const unitId = db.transaction(() => {
     let resultId = id;
     if (id) {
-      db.prepare("UPDATE organizational_units SET parent_unit_id=?,unit_type=?,name=?,description=?,started_on=?,active=?,updated_at=datetime('now','-3 hours') WHERE id=?")
-        .run(payload.parent_unit_id ?? null, payload.unit_type, payload.name, payload.description ?? null, payload.started_on, payload.active ? 1 : 0, id);
+      db.prepare(`UPDATE organizational_units SET parent_unit_id=?, unit_type=?, name=?, description=?, started_on=?, active=?,
+        board_accent=?, board_soft=?, board_icon=?, board_order=?, updated_at=datetime('now','-3 hours') WHERE id=?`)
+        .run(parentUnitId ?? null, unitType, name, description ?? null, startedOn, active ? 1 : 0,
+          boardAccent, boardSoft, boardIcon, boardOrder, id);
     } else {
-      resultId = Number(db.prepare('INSERT INTO organizational_units (parent_unit_id,unit_type,name,description,started_on,active,created_by) VALUES (?,?,?,?,?,?,?)')
-        .run(payload.parent_unit_id ?? null, payload.unit_type, payload.name, payload.description ?? null, payload.started_on, payload.active ? 1 : 0, actor.id).lastInsertRowid);
+      resultId = Number(db.prepare(`INSERT INTO organizational_units
+        (parent_unit_id, unit_type, name, description, started_on, active, board_accent, board_soft, board_icon, board_order, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(parentUnitId ?? null, unitType, name, description ?? null, startedOn, active ? 1 : 0,
+          boardAccent, boardSoft, boardIcon, boardOrder, actor.id).lastInsertRowid);
     }
-    const changed = !existing || existing.name !== payload.name || existing.unit_type !== payload.unit_type
-      || existing.description !== (payload.description ?? null) || existing.started_on !== payload.started_on || Number(existing.active) !== Number(payload.active)
-      || Number(existing.parent_unit_id || 0) !== Number(payload.parent_unit_id || 0);
+    const changed = !existing || existing.name !== name || existing.unit_type !== unitType
+      || existing.description !== (description ?? null) || existing.started_on !== startedOn || Number(existing.active) !== Number(active)
+      || Number(existing.parent_unit_id || 0) !== Number(parentUnitId || 0)
+      || (existing.board_accent || null) !== boardAccent
+      || (existing.board_soft || null) !== boardSoft
+      || (existing.board_icon || null) !== boardIcon
+      || Number(existing.board_order ?? -1) !== Number(boardOrder ?? -1);
     if (changed) writeHistory(resultId, actor, req, id ? 'updated' : 'created', id ? 'Unidade organizacional atualizada.' : 'Unidade organizacional criada.', {
-      parent_unit_id: payload.parent_unit_id ?? null, name: payload.name, unit_type: payload.unit_type, started_on: payload.started_on, active: payload.active
+      parent_unit_id: parentUnitId ?? null, name, unit_type: unitType, started_on: startedOn, active,
+      board_accent: boardAccent, board_soft: boardSoft, board_icon: boardIcon, board_order: boardOrder
     });
     return resultId;
   })();
   return unitId;
+}
+
+function saveBoardService(id, payload, actor, req) {
+  if (!hasBrotherPermission(actor, 'brothers:pastoral:manage') && !hasBrotherPermission(actor, 'brothers:ministries:manage')) {
+    throw failure(403, 'Sem permissão para editar serviços do organograma.');
+  }
+  const existing = id ? db.prepare('SELECT * FROM ministries WHERE id = ?').get(id) : null;
+  if (id && !existing) throw failure(404, 'Serviço não encontrado.');
+  return saveMinistry(id || null, {
+    name: payload.name !== undefined ? payload.name : existing.name,
+    description: payload.description !== undefined ? payload.description : (existing?.description ?? null),
+    responsible_brother_id: payload.responsible_brother_id !== undefined
+      ? payload.responsible_brother_id
+      : (existing?.responsible_brother_id ?? null),
+    organizational_unit_id: payload.organizational_unit_id !== undefined
+      ? payload.organizational_unit_id
+      : (existing?.organizational_unit_id ?? null),
+    responsibility_started_on: payload.responsibility_started_on || brazilDate(),
+    active: payload.active !== undefined ? Boolean(payload.active) : (existing ? Boolean(existing.active) : true)
+  }, actor, req);
 }
 
 function assignResponsible(unitId, payload, actor, req) {
@@ -142,14 +258,21 @@ function buildTree(user) {
   const canReadGroups = hasBrotherPermission(user, 'brothers:read') || hasBrotherPermission(user, 'brothers:groups:manage');
   const units = canReadStructure ? db.prepare(`SELECT unit.*,
       (SELECT COUNT(*) FROM organizational_unit_assignments a WHERE a.unit_id=unit.id AND a.ended_on IS NULL) AS responsible_count
-    FROM organizational_units unit ORDER BY unit.name COLLATE NOCASE,id`).all().map((unit) => {
+    FROM organizational_units unit
+    WHERE unit.active = 1
+    ORDER BY COALESCE(unit.board_order, 9999), unit.name COLLATE NOCASE, id`).all().map((unit) => {
       const responsibles = db.prepare(`SELECT a.id,a.brother_id,a.function_title,a.is_primary,a.started_on,a.ended_on,b.full_name,b.preferred_name,b.photo_url
         FROM organizational_unit_assignments a JOIN brothers b ON b.id=a.brother_id WHERE a.unit_id=? AND a.ended_on IS NULL
         ORDER BY a.is_primary DESC,b.full_name COLLATE NOCASE`).all(unit.id).map((person) => ({ ...person, is_primary: Boolean(person.is_primary) }));
       const history = db.prepare('SELECT id,action,summary,details,created_at FROM organizational_unit_history WHERE unit_id=? ORDER BY id DESC LIMIT 50').all(unit.id);
-      return { id: `unit-${unit.id}`, source_id: unit.id, type: 'unit', unit_type: unit.unit_type, name: unit.name, description: unit.description,
-        active: Boolean(unit.active), parent_unit_id: unit.parent_unit_id, started_on: unit.started_on, created_at: unit.created_at, updated_at: unit.updated_at,
-        responsibles, children: [], ministries: [], history };
+      return {
+        id: `unit-${unit.id}`, source_id: unit.id, type: 'unit', unit_type: unit.unit_type, name: unit.name, description: unit.description,
+        active: Boolean(unit.active), parent_unit_id: unit.parent_unit_id, started_on: unit.started_on,
+        board_accent: unit.board_accent || null, board_soft: unit.board_soft || null, board_icon: unit.board_icon || null,
+        board_order: unit.board_order == null ? null : Number(unit.board_order),
+        created_at: unit.created_at, updated_at: unit.updated_at,
+        responsibles, children: [], ministries: [], history
+      };
     }) : [];
   const unitMap = new Map(units.map((unit) => [unit.source_id, unit]));
   const roots = [];
@@ -158,10 +281,17 @@ function buildTree(user) {
     if (parent) parent.children.push(unit);
     else roots.push(unit);
   }
+  const sortBoardNodes = (list) => list.sort((left, right) => {
+    const leftOrder = left.board_order == null ? 9999 : left.board_order;
+    const rightOrder = right.board_order == null ? 9999 : right.board_order;
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+    return String(left.name || '').localeCompare(String(right.name || ''), 'pt-BR', { sensitivity: 'base' });
+  });
+  for (const unit of units) sortBoardNodes(unit.children);
 
   const unassignedMinistries = [];
   if (canReadStructure) {
-    for (const ministry of listMinistries()) {
+    for (const ministry of listMinistries({ active: true })) {
       const structure = ministryStructure(ministry.id);
       const serviceNode = { id: `ministry-${ministry.id}`, source_id: ministry.id, type: 'service', name: ministry.name, description: ministry.description,
         active: ministry.active, organizational_unit_id: ministry.organizational_unit_id, responsible: ministry.responsible_brother_id ? {
@@ -183,14 +313,35 @@ function buildTree(user) {
       responsible: group.responsible_brother_id ? { brother_id: group.responsible_brother_id,
         name: group.responsible_preferred_name || group.responsible_name, full_name: group.responsible_name, photo_url: group.responsible_photo_url } : null,
       children: [
-        ...group.pastors.filter((person) => !person.ended_on).map((person) => personNode({ ...person, function_title: 'Pastor do grupo' }, 'group_pastor')),
+        ...group.pastors.filter((person) => !person.ended_on).map((person) => personNode({
+          ...person,
+          id: person.link_id,
+          membership_id: person.link_id,
+          function_title: 'Pastor do grupo'
+        }, 'group_pastor')),
         ...group.members.filter((person) => !person.ended_on).map((person) => personNode({ ...person, function_title: 'Integrante' }, 'group'))
       ], history: group.history })) : [];
 
   const canReadPastoral = ['brothers:read','brothers:pastoral:manage','brothers:pastoral:coordinate','brothers:followups:read','brothers:followups:create','brothers:self:access']
     .some((permission) => hasBrotherPermission(user, permission));
   const pastoral = canReadPastoral ? pastoralTree(user) : null;
-  return { units: roots, unassigned_ministries: unassignedMinistries, prayer_groups: groups, pastoral };
+  return {
+    units: roots,
+    unassigned_ministries: unassignedMinistries,
+    prayer_groups: groups,
+    pastoral,
+    board_settings: getBoardSettings()
+  };
 }
 
-module.exports = { assignResponsible, buildTree, createBrotherAndAddMinistryMember, createBrotherAndAssignResponsible, endResponsible, saveUnit };
+module.exports = {
+  assignResponsible,
+  buildTree,
+  createBrotherAndAddMinistryMember,
+  createBrotherAndAssignResponsible,
+  endResponsible,
+  getBoardSettings,
+  saveBoardService,
+  saveBoardSettings,
+  saveUnit
+};

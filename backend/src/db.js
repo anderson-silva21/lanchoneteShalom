@@ -490,8 +490,9 @@ function ensureBrothersSchema() {
       started_on TEXT NOT NULL, ended_on TEXT, assigned_by INTEGER REFERENCES users(id),
       CHECK (pastor_brother_id != sheep_brother_id), CHECK (ended_on IS NULL OR ended_on >= started_on)
     );
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_pastoral_assignment_current ON pastoral_assignments(sheep_brother_id) WHERE ended_on IS NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_pastoral_assignment_pair_current ON pastoral_assignments(pastor_brother_id, sheep_brother_id) WHERE ended_on IS NULL;
     CREATE INDEX IF NOT EXISTS idx_pastoral_assignment_pastor ON pastoral_assignments(pastor_brother_id, ended_on, sheep_brother_id);
+    CREATE INDEX IF NOT EXISTS idx_pastoral_assignment_sheep ON pastoral_assignments(sheep_brother_id, ended_on, pastor_brother_id);
     CREATE TABLE IF NOT EXISTS pastoral_coordinator_assignments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       coordinator_brother_id INTEGER NOT NULL REFERENCES brothers(id) ON DELETE RESTRICT,
@@ -551,7 +552,23 @@ function ensureBrothersSchema() {
     );
   `);
   addColumnIfMissing('organizational_units', 'started_on', 'TEXT');
+  addColumnIfMissing('organizational_units', 'board_accent', 'TEXT');
+  addColumnIfMissing('organizational_units', 'board_soft', 'TEXT');
+  addColumnIfMissing('organizational_units', 'board_icon', 'TEXT');
+  addColumnIfMissing('organizational_units', 'board_order', 'INTEGER');
   addColumnIfMissing('ministries', 'organizational_unit_id', 'INTEGER REFERENCES organizational_units(id) ON DELETE RESTRICT');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS organization_board_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      title_eyebrow TEXT,
+      title_override TEXT,
+      footer_text TEXT,
+      updated_by INTEGER,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours'))
+    );
+  `);
+  db.prepare(`INSERT OR IGNORE INTO organization_board_settings (id, title_eyebrow, title_override, footer_text)
+    VALUES (1, 'Organograma institucional', NULL, NULL)`).run();
   addColumnIfMissing('brothers', 'photo_url', 'TEXT');
   addColumnIfMissing('brother_followups', 'start_time', 'TEXT');
   addColumnIfMissing('brother_followups', 'end_time', 'TEXT');
@@ -575,6 +592,47 @@ function ensureBrothersSchema() {
   addColumnIfMissing('brother_ministry_memberships', 'structure_node_id', 'INTEGER REFERENCES ministry_structure_nodes(id) ON DELETE SET NULL');
   addColumnIfMissing('community_events', 'ministry_id', 'INTEGER REFERENCES ministries(id) ON DELETE SET NULL');
   addColumnIfMissing('community_events', 'group_id', 'INTEGER REFERENCES prayer_groups(id) ON DELETE SET NULL');
+  db.exec('DROP INDEX IF EXISTS idx_pastoral_assignment_current');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_pastoral_assignment_pair_current ON pastoral_assignments(pastor_brother_id, sheep_brother_id) WHERE ended_on IS NULL');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_pastoral_assignment_sheep ON pastoral_assignments(sheep_brother_id, ended_on, pastor_brother_id)');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS organization_chart_layouts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL DEFAULT 'principal',
+      updated_by INTEGER REFERENCES users(id),
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours'))
+    );
+    CREATE TABLE IF NOT EXISTS organization_chart_nodes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      layout_id INTEGER NOT NULL REFERENCES organization_chart_layouts(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK (kind IN ('unit','service','person','label')),
+      unit_id INTEGER REFERENCES organizational_units(id) ON DELETE SET NULL,
+      ministry_id INTEGER REFERENCES ministries(id) ON DELETE SET NULL,
+      brother_id INTEGER REFERENCES brothers(id) ON DELETE SET NULL,
+      assignment_id INTEGER REFERENCES organizational_unit_assignments(id) ON DELETE SET NULL,
+      title TEXT,
+      subtitle TEXT,
+      pos_x REAL NOT NULL DEFAULT 0,
+      pos_y REAL NOT NULL DEFAULT 0,
+      width REAL NOT NULL DEFAULT 220,
+      height REAL NOT NULL DEFAULT 110,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_org_chart_nodes_layout ON organization_chart_nodes(layout_id, kind);
+    CREATE TABLE IF NOT EXISTS organization_chart_edges (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      layout_id INTEGER NOT NULL REFERENCES organization_chart_layouts(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK (kind IN ('hierarchy','functional')),
+      source_node_id INTEGER NOT NULL REFERENCES organization_chart_nodes(id) ON DELETE CASCADE,
+      target_node_id INTEGER NOT NULL REFERENCES organization_chart_nodes(id) ON DELETE CASCADE,
+      label TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','-3 hours')),
+      UNIQUE (layout_id, source_node_id, target_node_id, kind)
+    );
+    CREATE INDEX IF NOT EXISTS idx_org_chart_edges_layout ON organization_chart_edges(layout_id, kind);
+  `);
   db.exec(`
     CREATE TABLE IF NOT EXISTS ministry_structure_nodes (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

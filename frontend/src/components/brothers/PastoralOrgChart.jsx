@@ -81,7 +81,10 @@ export function PastoralOrgChart({ tree, people, user, refresh }) {
           <h3 className="font-display text-lg font-semibold">Meu cadastro</h3>
           <Person person={tree.self} />
           <p className="mt-2 text-sm">
-            Pastor responsável: {tree.self_pastor?.preferred_name || tree.self_pastor?.full_name || 'Sem vínculo ativo'}
+            Pastor{(tree.self_pastors?.length || 0) === 1 ? '' : 'es'} responsável{(tree.self_pastors?.length || 0) === 1 ? '' : 'eis'}:{' '}
+            {(tree.self_pastors || []).length
+              ? tree.self_pastors.map((item) => item.preferred_name || item.full_name).join(', ')
+              : (tree.self_pastor?.preferred_name || tree.self_pastor?.full_name || 'Sem vínculo ativo')}
           </p>
         </section>
       )}
