@@ -30,15 +30,36 @@ function getSqliteErrorResponse(error) {
   };
 }
 
+function getUploadErrorResponse(error) {
+  if (error?.name === 'MulterError' && error.code === 'LIMIT_FILE_SIZE') {
+    return {
+      status: 413,
+      message: 'Arquivo grande demais. O limite da importação do Quadrante é 64 MB.'
+    };
+  }
+  if (error?.type === 'entity.too.large' || error?.status === 413 || error?.statusCode === 413) {
+    return {
+      status: 413,
+      message: 'Arquivo grande demais para o servidor (HTTP 413). Se houver proxy/IIS/nginx na frente, aumente o limite de body.'
+    };
+  }
+  return null;
+}
+
 function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
 
   const isValidationError = error.name === 'ZodError';
   const sqliteResponse = getSqliteErrorResponse(error) || {};
+  const uploadResponse = getUploadErrorResponse(error) || {};
   const isJsonSyntaxError = error.type === 'entity.parse.failed';
-  const status = isValidationError ? 400 : sqliteResponse.status || error.status || error.statusCode || 500;
+  const status = isValidationError
+    ? 400
+    : uploadResponse.status || sqliteResponse.status || error.status || error.statusCode || 500;
   const payload = {
-    message: sqliteResponse.message || (isValidationError ? 'Dados invalidos.' : isJsonSyntaxError ? 'JSON invalido.' : (status === 500 ? 'Erro interno no servidor.' : error.message)),
+    message: uploadResponse.message
+      || sqliteResponse.message
+      || (isValidationError ? 'Dados invalidos.' : isJsonSyntaxError ? 'JSON invalido.' : (status === 500 ? 'Erro interno no servidor.' : error.message)),
     requestId: req.id
   };
 

@@ -1,7 +1,10 @@
 import { productFormData } from '../utils/productFormData.js'
 
 const defaultApiUrl = typeof window !== 'undefined'
-  ? `${window.location.protocol}//${window.location.hostname || 'localhost'}:4000/api`
+  ? (import.meta.env.DEV
+    // No Vite, /api é proxied para :4000 (evita 413 de proxy intermediário em upload grande cross-origin).
+    ? `${window.location.origin}/api`
+    : `${window.location.protocol}//${window.location.hostname || 'localhost'}:4000/api`)
   : 'http://localhost:4000/api'
 
 const API_URL = import.meta.env?.VITE_API_URL || defaultApiUrl
@@ -101,7 +104,11 @@ async function parseUploadResponse(response, fallbackMessage) {
     if (response.ok) throw error
   }
   if (!response.ok) {
-    const error = new Error(payload.message || `${fallbackMessage} (HTTP ${response.status})`)
+    const message = payload.message
+      || (response.status === 413
+        ? 'Arquivo grande demais (HTTP 413). O limite da API é 64 MB; se houver proxy/IIS/nginx, aumente o limite de body.'
+        : `${fallbackMessage} (HTTP ${response.status})`)
+    const error = new Error(message)
     error.status = response.status
     error.payload = payload
     throw error
