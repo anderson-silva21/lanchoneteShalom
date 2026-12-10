@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('path');
 
 require('dotenv').config({
@@ -14,6 +15,11 @@ const { assignRequestId, httpLogger } = require('./middleware/requestLogger');
 const { startAutomaticBackupScheduler } = require('./services/backupService');
 const { startTelegramAlertScheduler } = require('./services/telegramAlertService');
 const { brazilTimestamp } = require('./utils/time');
+
+const frontendDist = path.resolve(__dirname, '../../frontend/dist');
+const serveFrontend = !['0', 'false', 'no', 'off'].includes(
+  String(process.env.SERVE_FRONTEND || 'true').trim().toLowerCase()
+) && fs.existsSync(path.join(frontendDist, 'index.html'));
 
 const authRoutes = require('./routes/auth');
 const analyticsRoutes = require('./routes/analytics');
@@ -97,10 +103,22 @@ app.use('/api/system', systemRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/pix', pixRoutes);
 
+if (serveFrontend) {
+  app.use(express.static(frontendDist, { index: false, fallthrough: true }));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (req.path.startsWith('/api')) return next();
+    return res.sendFile(path.join(frontendDist, 'index.html'), (error) => {
+      if (error) next(error);
+    });
+  });
+}
+
 app.use(errorHandler);
 
 app.listen(port, '0.0.0.0', () => {
   console.log(`API pronta em http://localhost:${port}`);
+  if (serveFrontend) console.log(`Frontend (dist) servido na mesma origem: http://localhost:${port}`);
   startAutomaticBackupScheduler();
   startTelegramAlertScheduler();
 });
